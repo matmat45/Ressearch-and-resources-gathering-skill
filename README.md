@@ -45,6 +45,19 @@ Then, in a conversation, run `/research-setup`. The agent installs the toolkit (
 
 Manual install alternative: `bash install.sh`, then `ra doctor`.
 
+## Update
+
+Antigravity has no `update` command for plugins installed from GitHub, so reinstall:
+
+```bash
+agy plugin uninstall research-gathering
+agy plugin install https://github.com/matmat45/Ressearch-and-resources-gathering-skill
+```
+
+Then start a new Antigravity session (skills load at startup) and run `ra doctor`. If it reports something missing, run `/research-setup` (safe to re-run) to install new dependencies. Your projects, Drive connection and settings are stored outside the plugin folder and are not affected.
+
+Check the installed version with `agy plugin list` or `ra --version`. Each release raises the version in `plugin.json`; changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Use
 
 | Command | When | What happens |

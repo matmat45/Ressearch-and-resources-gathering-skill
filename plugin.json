@@ -3,7 +3,7 @@
   "name": "research-gathering",
   "displayName": "Research & Resources Gathering",
   "description": "Research a video topic and gather the evidence and visuals it needs (exact YouTube segments, screenshots, documents, archival images, data, b-roll) into Google Drive with an asset log; then turn a finished script into a shot list and fetch only what is missing.",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "keywords": ["research", "youtube", "documentary", "video-essay", "b-roll", "google-drive", "assets"],
   "suggestedPrompts": [
     "/research why did the Concorde fail — standard depth",
