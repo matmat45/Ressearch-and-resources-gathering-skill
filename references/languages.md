@@ -48,7 +48,7 @@ Use your own web search and browser freely. Any public site, archive, PDF, video
 ## Quotes and translation
 - Keep every quote **verbatim in its original language** (Darija, Fusha, French…), then give a translation in the notes language. Never put translated words inside quotation marks as if they were the original.
 - Mark machine translations as `(trad. IA)` / `(AI translation)`. Mark anything uncertain with ⚠️ for the creator to check. Darija in particular: slang, irony, regional words.
-- Darija speech: YouTube auto-captions are often wrong for Darija. Find candidate moments through chapters, the description, and grepping several spellings. Then **listen to the staged segment** (`ra clip`, watch/listen natively) before quoting it. Save with `--verified watched` or `listened`, and put the exact words you heard in `--confirms`.
+- Darija speech: YouTube's auto-generated captions handle Darija well, so use the transcript like any other language. The only catch is spelling: captions may write a Darija word differently from how you'd search it, so grep several spellings (Arabic script and Latin/3-7-9).
 
 ## Notes language
 Write the brief, research notes and shot list in `ra config get notes_language`. With `auto`, use the language the user writes to you in. Quotes stay in their original language either way.

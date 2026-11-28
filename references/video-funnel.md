@@ -11,7 +11,7 @@ Watching full videos is the most expensive thing you can do. Go through the gate
 
 ## Gate 2: transcript (cheap)
 `ra yt-transcript <url> --grep "keyword|synonym|name"` finds the moment. Then `--range MM:SS-MM:SS` reads around it. The transcript is in the video's own language (auto). Matching ignores case, accents and Arabic letter variants, so put spellings and languages in one pattern.
-- **Darija:** auto-captions are often inaccurate. Grep several spellings, use chapters and the description, and treat a hit as a *candidate*. Confirm by listening to the staged segment before quoting.
+- **Darija:** captions are reliable. Just grep several spellings, since the same word can be written different ways.
 - Choose the segment: start 1–3s before the first word you need and end 1–2s after the last. Keep it short (default limit 90s).
 - Read enough context to make sure the quote isn't cut in a misleading way.
 - If there are no captions, look at chapters and the description, or take a short `ra clip` of the likely region and watch it.

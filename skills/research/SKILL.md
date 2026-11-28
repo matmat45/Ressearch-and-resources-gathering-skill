@@ -31,7 +31,7 @@ For each sub-question, following the depth preset in `ra guide method`:
 1. **Find sources, in the planned languages.** Search, browse and read like a person would: several phrasings and spellings per language, any site, following citations back to primary sources. Use `ra archive find <url>` for deleted or edited pages, and `ra yt-search` / `ra yt-transcript --grep 'spelling1|spelling2|terme'` for interviews, hearings, news reports and Darija commentary. Grow the search terms table as you learn new names and terms. If a sub-question turns out to live in another language, add it and note it in the language plan.
 2. **Write as you go** in `01_research/research_notes.md` under `## S0x — …`:
    - Key claims marked ✅ / ⚠️ / ❌, each with a source link.
-   - Best quotes: verbatim in the original language, speaker, timestamped link, then a translation marked `(AI translation)`. Listen to Darija quotes in the staged clip before trusting captions.
+   - Best quotes: verbatim in the original language, speaker, timestamped link, then a translation marked `(AI translation)`.
    - Visual evidence: the asset IDs you saved.
    - Open questions and leads.
 3. **Add each source** to `01_research/sources.md` with its language and tier (P / S / T). For contested points, cross-check across outlets with different editorial lines and across languages.

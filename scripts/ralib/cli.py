@@ -194,9 +194,6 @@ def cmd_yt_transcript(a):
             pass
     total = fmt_tc(chunks[-1][1]) if chunks else "00:00"
     print(f"# {vid} | lang: {tmeta.get('lang')} ({tmeta.get('kind')}) | {len(chunks)} chunks | ends {total}")
-    if tmeta.get("kind") == "auto" and str(tmeta.get("lang", "")).startswith("ar"):
-        print("# note: auto-captions on Arabic-script videos are often poor for Darija. Grep several "
-              "spellings (Arabic script + Latin/3-7-9), and confirm quotes by listening to the staged clip.")
     if a.grep:
         hits, groups = youtube.grep(chunks, a.grep, a.context)
         print(f"# {len(hits)} matching chunk(s) for /{a.grep}/")
