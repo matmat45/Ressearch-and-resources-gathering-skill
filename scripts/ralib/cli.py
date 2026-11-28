@@ -276,9 +276,18 @@ def cmd_screenshot(a):
     sd = media.staging_dir()
     name = a.name or web.default_shot_name(a.url)
     out = os.path.join(sd, f"shot_{slugify(name, 60)}.png")
-    info = web.screenshot(a.url, out, full=a.full, selector=a.selector, scale=a.scale,
-                          width=a.width, height=a.height, wait_ms=a.wait, hide=a.hide, dark=a.dark,
+    social = None if a.no_embed else web.social_embed(a.url, dark=a.dark)
+    target, width, height, wait = a.url, a.width, a.height, a.wait
+    if social:
+        target, width, height, wait = social[1], 600, 1400, max(a.wait, 5000)
+        print(f"social:  {social[0]} post -> using its public embed page (no login wall)")
+    info = web.screenshot(target, out, full=a.full, selector=a.selector, scale=a.scale,
+                          width=width, height=height, wait_ms=wait, hide=a.hide, dark=a.dark,
                           locale=a.locale)
+    if social:
+        media.trim_borders(out)
+        info["final_url"] = a.url  # cite the post itself, not the embed page
+        info["title"] = f"{social[0]} post"
     archived = ""
     if a.archive:
         try:
@@ -418,6 +427,24 @@ def cmd_stage(a):
           "or `ra discard <staged>`")
 
 
+def cmd_page_image(a):
+    """Turn a page (or a cropped region: diagram, table, highlighted passage) of a staged PDF
+    into a staged image that inherits the PDF's source, then inspect it."""
+    if not os.path.isfile(a.pdf) or checks.sniff(a.pdf) != "pdf":
+        die("give a staged PDF (from `ra stage <url> --type document`)")
+    side = media.read_sidecar(a.pdf)
+    stem = os.path.splitext(a.pdf)[0]
+    suffix = f"_p{a.page}" + ("_crop" if a.crop else "")
+    out = _unique(f"{stem}{suffix}.png")
+    media.pdf_page_image(a.pdf, a.page, out, crop=a.crop, scale=a.scale)
+    meta = {k: v for k, v in side.items() if k in ("source_url", "license", "author", "source_name", "file_url")}
+    meta["notes_hint"] = f"page {a.page} of {os.path.basename(a.pdf)}" + (f", crop {a.crop}" if a.crop else "")
+    media.write_sidecar(out, meta)
+    report = checks.inspect(out, a.type)
+    checks.print_report(out, report)
+    print(f"next: save it as --type {a.type} (the PDF itself stays staged until you save or discard it)")
+
+
 def cmd_inspect(a):
     """Re-inspect a staged file, e.g. another PDF page or a phrase search."""
     if not os.path.isfile(a.path):
@@ -496,6 +523,8 @@ def cmd_save(a):
     lic = lic or side.get("license") or ""
     author = author or side.get("author") or ""
     src_name = src_name or side.get("source_name") or ""
+    if side.get("notes_hint") and side["notes_hint"] not in notes:
+        notes = (notes + " | " if notes else "") + side["notes_hint"]
     if side.get("file_url") and side["file_url"] != src_url and side["file_url"] not in notes:
         notes = (notes + " | " if notes else "") + f"file: {side['file_url']}"
     if not lic:
@@ -682,6 +711,9 @@ def build_parser():
     sp.add_argument("--dark", action="store_true")
     sp.add_argument("--locale", help="browser language, e.g. ar-MA, fr-MA, en-US (sites that switch language)")
     sp.add_argument("--archive", action="store_true", help="also save the page to the Wayback Machine")
+    sp.add_argument("--no-embed", action="store_true",
+                    help="social posts (X, Instagram, TikTok, Facebook, Reddit) use their public embed page "
+                         "by default; this forces the normal page")
     sp.add_argument("--name")
     sp = add("archive", cmd_archive, "Wayback Machine: save a page now, or find old snapshots")
     sp.add_argument("action", choices=["save", "find"])
@@ -700,6 +732,13 @@ def build_parser():
     sp.add_argument("--source-url", help="page to cite, if different from the file URL")
     sp.add_argument("--license")
     sp.add_argument("--author")
+    sp = add("page-image", cmd_page_image,
+             "PDF page or cropped region (diagram, table, passage) -> staged image for saving")
+    sp.add_argument("pdf", help="a staged PDF")
+    sp.add_argument("--page", type=int, required=True)
+    sp.add_argument("--crop", help="fractions x0,y0,x1,y1 of the page, e.g. 0.08,0.35,0.92,0.7")
+    sp.add_argument("--scale", type=float, help="render scale (default: auto, ~1800px long side)")
+    sp.add_argument("--type", default="image", help="image (diagram/chart/table) or screenshot")
     sp = add("inspect", cmd_inspect, "re-inspect a staged file (another PDF page, a phrase, a fresh sheet)")
     sp.add_argument("path")
     sp.add_argument("--type")

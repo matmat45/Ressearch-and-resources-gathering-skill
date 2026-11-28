@@ -34,6 +34,7 @@ Nothing is saved unseen. Every asset goes **stage → inspect → judge → save
 | broll | contact sheet (resolution, motion, watermark, fits the beat's mood) | sheet / watched |
 | image / map | preview (subject, sharpness, watermark, AI artefacts) + reported size | viewed |
 | screenshot | preview (outlet + date visible, text correct, no overlays) | viewed |
+| social post / comments | preview: real account (not parody/repost), date visible, text matches the claim; private individuals flagged for blurring | viewed |
 | document | rendered page + text; use `--find "exact phrase"` and `ra inspect <file> --page N` | read |
 | data | header + first rows (right series, units, date range) | read |
 | audio | listen to the staged file | listened |

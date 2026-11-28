@@ -6,13 +6,15 @@
 - Quote the first words of each beat in the shot list so the user can find it.
 
 ## What each beat needs (choose in this order)
+The full menu of visual types, and when each one works, is in `ra guide visual-ideas`.
+
 1. **Evidence the narration points at**: "he said…", "the headline read…", "the report found…", a named document, a specific event. Needs the actual clip, screenshot or document. Priority **MUST**.
 2. **Specific named things**: a person, place, company, product, object or date. Needs a photo, footage or archival image of that exact thing. Priority **SHOULD**.
 3. **Numbers and comparisons**: becomes **MAKE** (an animated chart or number card). Fetch and save the **data** behind it, and note the figure and source.
 4. **Geography or movement**: becomes **MAKE** (an animated map). Log the places in notes.
 5. **Abstract or transitional lines**: **b-roll** that fits the mood, or a text card. Priority **NICE**.
 
-Add 1–2 alternates for MUST and SHOULD beats when cheap, so the editor has choices.
+Add 1–2 alternates for MUST and SHOULD beats when cheap, so the editor has choices. Then make a second pass for **enrichment**: montages, reactions, diagrams, before/after, as in `ra guide visual-ideas`.
 
 ## Reuse before fetching
 Check `ra log -v` first. If an asset already covers the beat, mark it **HAVE** with the asset ID. Search only for gaps.

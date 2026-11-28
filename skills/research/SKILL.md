@@ -14,7 +14,7 @@ All heavy work goes through the `ra` command line tool. Run `ra <command> --help
 ## Step 0: Setup check
 1. Run `ra doctor`. If `ra` is not found, try `~/.local/bin/ra doctor` (and use that full path for every `ra` command below). If neither exists, run `bash scripts/install.sh` from this skill's directory, then `ra doctor` again.
 2. If storage shows `!!`, or local mode while the user expects Drive, stop and follow the `research-setup` skill (or `ra guide setup`).
-3. Read the method and language guides once: `ra guide method`, `ra guide languages`. Before your first asset capture, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
+3. Read the method and language guides once: `ra guide method`, `ra guide languages`. Before your first asset capture, read `ra guide visual-ideas`, `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
 
 ## Step 1: Start the project
 - From the request, work out: the topic, the languages that matter for it (pool: `ra config get languages`), the notes language (`ra config get notes_language`; `auto` = the language the user writes in), the depth (`quick` / `standard` / `deep`; default from `ra config get default_depth`), and the checkpoint mode (`ra config get checkpoint`). The user overrides these with words like "go fully autonomous", "no checkpoint", "deep dive" or "quick pass".
@@ -33,6 +33,7 @@ For each sub-question, following the depth preset in `ra guide method`:
    - Key claims marked ✅ / ⚠️ / ❌, each with a source link.
    - Best quotes: verbatim in the original language, speaker, timestamped link, then a translation marked `(AI translation)`.
    - Visual evidence: the asset IDs you saved.
+   - Visual ideas: visual opportunities you noticed but didn't capture (a headline montage, the viral reaction, the diagram in a report, a before/after, a Trends spike…), each with its link.
    - Open questions and leads.
 3. **Add each source** to `01_research/sources.md` with its language and tier (P / S / T). For contested points, cross-check across outlets with different editorial lines and across languages.
 4. **Capture evidence assets as you find them.** Don't wait until the end. **Nothing is saved unseen:** every capture is stage → inspect (open every `LOOK AT` file, read every `READ` block) → judge against `ra guide quality-gate` → `ra save … --verified <how> --confirms "<what you confirmed>"` or `ra discard`. Typical captures:
@@ -45,7 +46,7 @@ For each sub-question, following the depth preset in `ra guide method`:
    Always pass `--section S0x` and a short `--desc`. If nothing passes the quality gate, write it as an open lead rather than saving something weak.
 5. If the checkpoint is `section`, summarise the section and wait before moving to the next one.
 
-Light b-roll is optional here. Save it only when you come across something strong; the `fetch-assets` skill covers b-roll after the script exists.
+**Think visually while you research** (`ra guide visual-ideas`). Besides evidence for claims, capture the cheap, strong *nice-to-have* visuals as you meet them: striking headlines (in several outlets and languages, for a possible montage), official posts, viral social reactions and representative Darija comments, diagrams and charts inside reports, document passages worth a close-up, website before/after. List the rest under "Visual ideas". Generic b-roll waits for `fetch-assets`.
 
 ## Step 4: Synthesis
 1. Complete the research_notes sections: **Summary** (5–8 bullets), **Timeline**, **Contradictions, myths & common mistakes**, **Numbers worth putting on screen**, and **Open questions**.
@@ -57,7 +58,7 @@ Light b-roll is optional here. Save it only when you come across something stron
 Keep it short:
 - Where the pack is: the local folder and the Drive folder.
 - 3–5 headline findings, including anything that changes the angle.
-- Asset counts by section (from `ra status`), and MANUAL items the user needs to grab.
+- Asset counts by section (from `ra status`), the 3–5 strongest visuals you found, and MANUAL items the user needs to grab.
 - Open questions and claims you could not verify.
 - Next step: "Write the script; then run `/fetch-assets` with it."
 

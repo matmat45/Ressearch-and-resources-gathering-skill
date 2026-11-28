@@ -27,6 +27,10 @@
 - A001 CLIP —
 - A003 SHOT —
 
+### Visual ideas
+<!-- Opportunities not captured yet: headline montage, viral reaction, diagram in a report, before/after, Trends spike… with links. -->
+-
+
 ### Open questions / leads
 -
 

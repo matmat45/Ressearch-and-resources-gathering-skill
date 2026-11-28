@@ -10,6 +10,8 @@ IDEA ──► /research <topic> ──► you write the script ──► /fetch
 
 **Multilingual by design.** For each topic and sub-question, the agent decides where the knowledge actually lives (Darija, Fusha, French, English, Spanish, Amazigh…), plans its research languages in the brief, and searches and reads in all of them like a real researcher at a PC. It's not limited to any list of sites. Quotes stay verbatim in their original language, with a translation.
 
+**Thinks visually.** Beyond evidence for each claim, it looks for the visuals that make faceless videos feel researched: headline montages across outlets and languages, social posts and comment reactions (captured through each platform's public embed, so no login wall), official statements, document close-ups, diagrams lifted sharp from reports, maps, before/after shots, and trend graphs.
+
 **Nothing is saved unseen.** Every asset is staged, inspected (contact sheet, preview, rendered PDF page, data rows), judged against a written quality gate, and saved with a one-line statement of what was confirmed. The tool refuses anything else. Kept files go to **Google Drive** (through rclone) and are deleted locally, so the machine the agent runs on stays clean.
 
 ## What you get per video
@@ -90,9 +92,9 @@ Inspection warnings (low resolution, phrase not found in the PDF, wrong file kin
 
 ## The `ra` toolkit (what the agent uses)
 
-`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
+`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra page-image` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
 
-Run `ra <command> --help` for options. Guides: `method`, `languages`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
+Run `ra <command> --help` for options. Guides: `method`, `languages`, `visual-ideas`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
 
 Transcripts use each video's own language automatically, and transcript/PDF search ignores accents, Arabic vowel marks and letter variants (أ/إ/ا, ة/ه, ى/ي, ٢٠١١ = 2011). One search can cover several languages and spellings: `--grep 'الحكومة|l7oukouma|gouvernement'`.
 

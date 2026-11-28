@@ -49,6 +49,36 @@ def screenshot(url, out_path, full=False, selector=None, scale=None, width=1920,
     return {"path": out_path, "title": title, "final_url": final_url, "scale": scale}
 
 
+SOCIAL_PATTERNS = [
+    # (platform, regex, embed builder)
+    ("x", re.compile(r"(?:twitter|x)\.com/[^/?#]+/status(?:es)?/(\d+)", re.I),
+     lambda m, u, dark: f"https://platform.twitter.com/embed/Tweet.html?id={m.group(1)}"
+                        f"&theme={'dark' if dark else 'light'}&dnt=true"),
+    ("instagram", re.compile(r"instagram\.com/(?:[^/]+/)?(p|reel|tv)/([A-Za-z0-9_-]+)", re.I),
+     lambda m, u, dark: f"https://www.instagram.com/{m.group(1)}/{m.group(2)}/embed/captioned/"),
+    ("tiktok", re.compile(r"tiktok\.com/@[^/]+/video/(\d+)", re.I),
+     lambda m, u, dark: f"https://www.tiktok.com/embed/v2/{m.group(1)}"),
+    ("facebook-video", re.compile(r"facebook\.com/.+/videos/|facebook\.com/watch|fb\.watch/", re.I),
+     lambda m, u, dark: "https://www.facebook.com/plugins/video.php?show_text=true&width=560&href="
+                        + urllib.parse.quote(u, safe="")),
+    ("facebook", re.compile(r"facebook\.com/(?:.+/(?:posts|photos)/|permalink\.php|photo\.php|story\.php|share/)", re.I),
+     lambda m, u, dark: "https://www.facebook.com/plugins/post.php?show_text=true&width=500&href="
+                        + urllib.parse.quote(u, safe="")),
+    ("reddit", re.compile(r"(?:www\.|old\.)?reddit\.com(/r/[^/]+/comments/[^?#]+)", re.I),
+     lambda m, u, dark: f"https://embed.reddit.com{m.group(1)}?embed=true"
+                        f"&theme={'dark' if dark else 'light'}&showmedia=true"),
+]
+
+
+def social_embed(url, dark=False):
+    """Public embed page for a social post (renders without a login wall), or None."""
+    for platform, rx, build in SOCIAL_PATTERNS:
+        m = rx.search(url)
+        if m:
+            return platform, build(m, url, dark)
+    return None
+
+
 def default_shot_name(url):
     u = urllib.parse.urlparse(url)
     return slugify(u.netloc.replace("www.", "") + "-" + u.path, 60)

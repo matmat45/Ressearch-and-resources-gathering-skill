@@ -209,6 +209,54 @@ def image_sheet(results, out_path=None, cols=4):
     return _tile(imgs, labels, cols, 360, out_path)
 
 
+def trim_borders(path, pad=24):
+    """Crop uniform background around content (embeds render in a big empty page)."""
+    from PIL import ImageChops
+    im = Image.open(path).convert("RGB")
+    bg = Image.new("RGB", im.size, im.getpixel((im.width - 1, im.height - 1)))
+    diff = ImageChops.difference(im, bg).convert("L").point(lambda v: 255 if v > 12 else 0)
+    box = diff.getbbox()
+    if not box:
+        return path
+    x0, y0, x1, y1 = box
+    im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad))).save(path)
+    return path
+
+
+def pdf_page_image(pdf_path, page, out_path, crop=None, scale=None, target_px=1800):
+    """Render one PDF page (optionally a fractional crop x0,y0,x1,y1) to PNG.
+    Without an explicit scale, renders sharp enough that the result's long side is ~target_px
+    (PDF diagrams are usually vector, so a small crop can still be crisp)."""
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:
+        raise RAError("pypdfium2 not installed (re-run install.sh)")
+    x0, y0, x1, y1 = 0.0, 0.0, 1.0, 1.0
+    if crop:
+        try:
+            x0, y0, x1, y1 = [float(v) for v in crop.split(",")]
+        except ValueError:
+            raise RAError("--crop takes fractions x0,y0,x1,y1 between 0 and 1, e.g. 0.1,0.3,0.9,0.7")
+        if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
+            raise RAError("--crop fractions must satisfy 0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1")
+    pdf = pdfium.PdfDocument(pdf_path)
+    try:
+        if not 1 <= page <= len(pdf):
+            raise RAError(f"--page must be 1..{len(pdf)}")
+        pg = pdf[page - 1]
+        if not scale:
+            w_pt, h_pt = pg.get_size()
+            long_pt = max((x1 - x0) * w_pt, (y1 - y0) * h_pt)
+            scale = min(10.0, max(2.0, target_px / max(long_pt, 1)))
+        im = pg.render(scale=scale).to_pil().convert("RGB")
+    finally:
+        pdf.close()
+    if crop:
+        im = im.crop((int(x0 * im.width), int(y0 * im.height), int(x1 * im.width), int(y1 * im.height)))
+    im.save(out_path)
+    return out_path
+
+
 def preview_image(path, max_side=1280):
     """Small JPEG copy for cheap visual checks; the full-res file is what gets saved."""
     out = os.path.splitext(path)[0] + "_preview.jpg"

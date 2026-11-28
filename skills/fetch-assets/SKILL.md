@@ -13,12 +13,13 @@ All heavy work goes through `ra`. Run `ra <command> --help` when unsure.
 1. Run `ra doctor`. If `ra` is not found, try `~/.local/bin/ra doctor` (and use that full path for every `ra` command). If neither exists, run `bash scripts/install.sh` from this skill's directory.
 2. Pick the project: the one the user names, else the current one (`ra status`). If no project exists, create one with `ra init <name> --title "…"`. Without research notes, the fact check below is limited, so say so.
 3. Store the script: save the user's text or file with `ra script add <file>` (or `ra script add -` for piped text). It prints the version and the previous version if any.
-4. Read `ra guide visual-planning` and `ra guide languages` (once per session). Before fetching, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
+4. Read `ra guide visual-planning`, `ra guide visual-ideas` and `ra guide languages` (once per session). Before fetching, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
 
 ## Step 1: Break the script into beats
 - Read the script, whatever its language (Darija, Fusha, French, English, mixed), plus `01_research/research_notes.md`, the brief's language plan and search-terms table, and `ra log -v` (what already exists). Write the shot list in the notes language (`ra config get notes_language`).
 - Split the narration into beats of about one sentence or clause (8–20 words, about 3–8 seconds on screen). Number them, using section IDs if the script follows the brief (S02-B014).
 - For each beat decide: the visual needed, the priority (MUST / SHOULD / NICE), and whether an existing asset already covers it (**HAVE** + ID). Numbers become **MAKE** (chart) plus their **data** asset; places and movement become **MAKE** (map); abstract lines become b-roll or a text card.
+- **Enrich, don't just illustrate.** For each beat, also ask whether something from `ra guide visual-ideas` would make it more convincing or vivid: a headline montage, a social post or comment reactions, an official statement, a document close-up, a diagram from a report, a map, a before/after, a Trends graph. Add these as SHOULD/NICE alternates. Check the research notes' "Visual ideas" lists first, and vary the visual rhythm.
 - **Re-run:** if `shot_list.md` already has rows from an earlier script version, keep their statuses for unchanged beats. Re-process only new or changed beats and earlier MISSING ones.
 - Write or refresh the table in `shot_list.md` before fetching, so progress is visible.
 
