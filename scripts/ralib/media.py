@@ -33,6 +33,15 @@ def probe_duration(path):
         return None
 
 
+def latin_label(text, fallback):
+    """Pillow's default font can't shape Arabic; use the id for non-Latin titles."""
+    try:
+        (text or "").encode("latin-1")
+        return text or fallback
+    except UnicodeEncodeError:
+        return fallback
+
+
 def _font(size):
     try:
         return ImageFont.load_default(size=size)
@@ -129,7 +138,7 @@ def clip(url, start, end, allow_long=False, height=None):
         path = cands[0]
     path = ensure_mp4(path)
     sheet, every, n = video_sheet(path, offset=start,
-                                  title=f"{title[:60]} | {fmt_tc(start)}-{fmt_tc(end)}")
+                                  title=f"{latin_label(title, vid)[:60]} | {fmt_tc(start)}-{fmt_tc(end)}")
     info = {"id": vid, "extractor": extractor, "channel": channel, "title": title, "url": url,
             "start": start, "end": end, "path": path,
             "size": human_size(os.path.getsize(path)), "duration": probe_duration(path),
@@ -195,7 +204,7 @@ def image_sheet(results, out_path=None, cols=4):
             ImageDraw.Draw(im).text((10, 120), "no preview", fill=(200, 200, 200), font=_font(18))
         imgs.append(im)
         extra = f" {r['duration']:.0f}s" if r.get("duration") else ""
-        labels.append(f"{r['rid']} {r['source']}{extra}")
+        labels.append(latin_label(f"{r['rid']} {r['source']}{extra}", r["rid"]))
     out_path = out_path or os.path.join(staging_dir(), "search_sheet.jpg")
     return _tile(imgs, labels, cols, 360, out_path)
 

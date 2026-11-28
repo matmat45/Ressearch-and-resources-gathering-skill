@@ -47,6 +47,10 @@ if [ "$NO_SYSTEM" -eq 0 ]; then
   if ! python3 -c 'import venv, ensurepip' >/dev/null 2>&1; then
     say "installing python3-venv"; apt_install python3-venv || warn "python3-venv missing; venv creation may fail"
   fi
+  if command -v fc-list >/dev/null 2>&1 && [ "$(fc-list :lang=ar | wc -l)" -lt 3 ] || ! command -v fc-list >/dev/null 2>&1; then
+    say "installing Arabic/Tifinagh-capable fonts (for screenshots of Arabic sites)"
+    apt_install fonts-noto-core fontconfig || warn "could not install fonts-noto-core; Arabic pages may render as boxes"
+  fi
   if ! command -v ffmpeg >/dev/null 2>&1; then
     say "installing ffmpeg"; apt_install ffmpeg || warn "could not install ffmpeg; install it manually"
   fi

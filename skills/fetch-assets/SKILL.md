@@ -13,10 +13,10 @@ All heavy work goes through `ra`. Run `ra <command> --help` when unsure.
 1. Run `ra doctor`. If `ra` is not found, try `~/.local/bin/ra doctor` (and use that full path for every `ra` command). If neither exists, run `bash scripts/install.sh` from this skill's directory.
 2. Pick the project: the one the user names, else the current one (`ra status`). If no project exists, create one with `ra init <name> --title "…"`. Without research notes, the fact check below is limited, so say so.
 3. Store the script: save the user's text or file with `ra script add <file>` (or `ra script add -` for piped text). It prints the version and the previous version if any.
-4. Read `ra guide visual-planning` (once per session). Before fetching, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
+4. Read `ra guide visual-planning` and `ra guide languages` (once per session). Before fetching, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
 
 ## Step 1: Break the script into beats
-- Read the script, `01_research/research_notes.md` and `ra log -v` (what already exists).
+- Read the script, whatever its language (Darija, Fusha, French, English, mixed), plus `01_research/research_notes.md`, the brief's language plan and search-terms table, and `ra log -v` (what already exists). Write the shot list in the notes language (`ra config get notes_language`).
 - Split the narration into beats of about one sentence or clause (8–20 words, about 3–8 seconds on screen). Number them, using section IDs if the script follows the brief (S02-B014).
 - For each beat decide: the visual needed, the priority (MUST / SHOULD / NICE), and whether an existing asset already covers it (**HAVE** + ID). Numbers become **MAKE** (chart) plus their **data** asset; places and movement become **MAKE** (map); abstract lines become b-roll or a text card.
 - **Re-run:** if `shot_list.md` already has rows from an earlier script version, keep their statuses for unchanged beats. Re-process only new or changed beats and earlier MISSING ones.
@@ -27,6 +27,7 @@ Compare the factual claims in the script with `research_notes.md`. List any clai
 
 ## Step 3: Fetch the gaps (MUST first, then SHOULD, then NICE)
 For each beat that isn't HAVE or MAKE. **Nothing is saved unseen:** stage → inspect (open every `LOOK AT` file, read every `READ` block) → judge against `ra guide quality-gate` **for this beat** → `ra save … --verified <how> --confirms "<what you confirmed>"` or `ra discard`.
+- **Search in the languages where the visual exists.** A Moroccan event's footage is usually on Arabic/French/Darija channels and outlets, so search with the brief's search terms and spellings, not only English. Any site or platform is allowed.
 - **Evidence clip:** video funnel: `ra yt-search` → `ra yt-transcript --grep` → `ra clip --start --end` → contact sheet (watch the staged file natively only if motion or audio matters) → save or discard.
 - **Screenshot:** `ra screenshot … --archive`, then look at the preview.
 - **Document / data:** `ra stage <url> --type document --find "phrase"` or `--type data`, then read the page or rows.

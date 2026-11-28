@@ -11,7 +11,7 @@ import shutil
 import tempfile
 
 from . import config
-from .util import RAError, run, fmt_tc, fmt_count, fmt_duration, truncate, parse_tc
+from .util import RAError, run, fmt_tc, fmt_count, fmt_duration, truncate, parse_tc, fold
 
 YT_ID_RE = re.compile(r"(?:v=|youtu\.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})")
 
@@ -87,11 +87,12 @@ def print_info(d, desc_chars=700):
     print(f"URL:      {d.get('webpage_url')}")
     if d.get("license"):
         print(f"License:  {d['license']}")
-    subs = sorted((d.get("subtitles") or {}).keys())
-    auto = sorted((d.get("automatic_captions") or {}).keys())
-    want = config.get("sub_langs") or "en"
-    auto_has = [l for l in auto if l == want or l.startswith(want + "-")]
-    print(f"Subtitles: manual={','.join(subs[:12]) or 'none'}  auto({want})={'yes' if auto_has else 'no'}")
+    subs = sorted(k for k in (d.get("subtitles") or {}) if k != "live_chat")
+    orig = sorted(k for k in (d.get("automatic_captions") or {}) if k.endswith("-orig"))
+    pick, kind = choose_caption_lang(d)
+    print(f"Language: {d.get('language') or '?'}   Captions: manual={','.join(subs[:12]) or 'none'}  "
+          f"auto-original={','.join(orig) or 'none'}  -> transcript will use: "
+          f"{pick + ' (' + kind + ')' if pick else 'none available'}")
     chapters = d.get("chapters") or []
     if chapters:
         print("Chapters:")
@@ -177,36 +178,100 @@ def _merge(segs, max_span=12.0, max_chars=280):
     return out
 
 
+def _pref_codes():
+    """Caption language preference from config `languages` (darija/fusha -> ar)."""
+    m = {"darija": "ar", "fusha": "ar", "msa": "ar", "arabic": "ar", "french": "fr", "english": "en",
+         "spanish": "es", "amazigh": "zgh", "tamazight": "zgh"}
+    out = []
+    for l in config.get("languages") or []:
+        c = m.get(str(l).lower(), str(l).lower())
+        if c not in out:
+            out.append(c)
+    return out or ["ar", "fr", "en"]
+
+
+def choose_caption_lang(d):
+    """Pick the caption track to use: manual in the video's language > auto-generated original
+    language (YouTube marks it '-orig') > preferred languages. Returns (code, kind) or (None, None)."""
+    subs = [k for k in (d.get("subtitles") or {}) if k != "live_chat"]
+    auto = list((d.get("automatic_captions") or {}).keys())
+    vlang = (d.get("language") or "").split("-")[0] or None
+    prefs = _pref_codes()
+
+    def first(cands, keys):
+        for c in cands:
+            for k in keys:
+                if k == c or k.split("-")[0] == c:
+                    return k
+        return None
+    if subs:
+        k = first([vlang] if vlang else [], subs) or first(prefs, subs) or subs[0]
+        return k, "manual"
+    orig = [k for k in auto if k.endswith("-orig")]
+    if orig:
+        return orig[0], "auto"
+    if auto:
+        k = first([vlang] if vlang else [], auto) or first(prefs, auto)
+        if k:
+            return k, "auto"
+    return None, None
+
+
+def _cache_file(vid, lang):
+    return os.path.join(_cache_dir(), f"{vid}.{lang}.json")
+
+
+def _load_cache(path):
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    meta = {"lang": data.get("lang"), "kind": data.get("kind")}
+    return data["id"], [tuple(c) for c in data["chunks"]], meta
+
+
 def fetch_transcript(url, lang=None, refresh=False):
-    """Return (video_id, chunks) where chunks = [(start, end, text)]. Cached on disk."""
-    lang = lang or config.get("sub_langs") or "en"
+    """Return (video_id, chunks, meta). chunks = [(start, end, text)]; meta = {lang, kind}.
+
+    lang 'auto' (default) uses the video's own language, so Arabic/Darija, French and
+    English videos all work without guessing. Cached on disk.
+    """
+    lang = lang or config.get("sub_langs") or "auto"
     url = normalize_url(url)
     vid = video_id(url)
-    cache = os.path.join(_cache_dir(), f"{vid}.{lang}.json") if vid else None
-    if cache and os.path.exists(cache) and not refresh:
-        with open(cache, encoding="utf-8") as f:
-            data = json.load(f)
-        return data["id"], [tuple(c) for c in data["chunks"]]
+    if vid and not refresh:
+        if lang == "auto":
+            hits = sorted(glob.glob(os.path.join(_cache_dir(), f"{glob.escape(vid)}.*.json")),
+                          key=os.path.getmtime, reverse=True)
+            if hits:
+                return _load_cache(hits[0])
+        elif os.path.exists(_cache_file(vid, lang)):
+            return _load_cache(_cache_file(vid, lang))
 
+    kind = None
+    if lang == "auto":
+        d = info(url)
+        vid = vid or d.get("id")
+        lang, kind = choose_caption_lang(d)
+        if not lang:
+            raise RAError("this video has no captions in any language. Use chapters/description, "
+                          "or stage a short `ra clip` of the likely part and listen to it.")
     tmp = tempfile.mkdtemp(prefix="ra_subs_")
     try:
-        langs = f"{lang},{lang}-orig,{lang}-.*,{lang}.*"
+        langs = lang if kind else f"{lang},{lang}-orig,{lang}-.*"
         cmd = ytdlp() + ["--skip-download", "--no-playlist", "--write-subs", "--write-auto-subs",
                          "--sub-langs", langs, "--sub-format", "json3/vtt/best",
                          "-o", os.path.join(tmp, "%(id)s.%(ext)s"), url]
         run(cmd, timeout=240)
         files = glob.glob(os.path.join(tmp, "*.json3")) + glob.glob(os.path.join(tmp, "*.vtt"))
         if not files:
-            raise RAError("no subtitles/captions available for this video in "
-                          f"'{lang}'. Try --lang <code>, or verify by watching a candidate segment "
-                          "(`ra clip` + native watch).")
+            raise RAError(f"no captions available in '{lang}'. Try `--lang auto` or another code "
+                          "(ar, fr, en, es), or stage a short `ra clip` and listen to it.")
 
         def rank(p):
             name = os.path.basename(p)
             score = 0
             if f".{lang}.json3" in name or f".{lang}.vtt" in name:
                 score -= 10
-            if "-orig" in name:
+            if "-orig" in name and not lang.endswith("-orig"):
                 score += 1
             if name.endswith(".vtt"):
                 score += 2
@@ -218,19 +283,21 @@ def fetch_transcript(url, lang=None, refresh=False):
         chunks = _merge(segs)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    cache = os.path.join(_cache_dir(), f"{vid}.{lang}.json")
-    with open(cache, "w", encoding="utf-8") as f:
-        json.dump({"id": vid, "url": url, "chunks": chunks}, f)
-    return vid, chunks
+    meta = {"lang": lang, "kind": kind or "requested"}
+    with open(_cache_file(vid, lang), "w", encoding="utf-8") as f:
+        json.dump({"id": vid, "url": url, "lang": lang, "kind": meta["kind"], "chunks": chunks}, f,
+                  ensure_ascii=False)
+    return vid, chunks, meta
 
 
 def cached_chunks(vid, lang=None):
-    lang = lang or config.get("sub_langs") or "en"
-    path = os.path.join(_cache_dir(), f"{vid}.{lang}.json")
-    if not os.path.exists(path):
-        return None
-    with open(path, encoding="utf-8") as f:
-        return [tuple(c) for c in json.load(f)["chunks"]]
+    """Any cached transcript for this video (most recent), or the given language."""
+    if lang and lang != "auto":
+        path = _cache_file(vid, lang)
+        return _load_cache(path)[1] if os.path.exists(path) else None
+    hits = sorted(glob.glob(os.path.join(_cache_dir(), f"{glob.escape(vid)}.*.json")),
+                  key=os.path.getmtime, reverse=True)
+    return _load_cache(hits[0])[1] if hits else None
 
 
 def format_chunks(chunks):
@@ -242,8 +309,10 @@ def select_range(chunks, start=None, end=None):
 
 
 def grep(chunks, pattern, context=1):
-    rx = re.compile(pattern, re.IGNORECASE)
-    hits = [i for i, c in enumerate(chunks) if rx.search(c[2])]
+    """Regex search that ignores case, accents, Arabic vowel marks and letter variants
+    (see util.fold). Use | for alternatives: 'الحكومة|lhokouma|l7oukouma|gouvernement'."""
+    rx = re.compile(fold(pattern), re.IGNORECASE)
+    hits = [i for i, c in enumerate(chunks) if rx.search(fold(c[2]))]
     groups, cur = [], None
     for i in hits:
         lo, hi = max(0, i - context), min(len(chunks) - 1, i + context)

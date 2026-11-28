@@ -3,14 +3,15 @@
 Watching full videos is the most expensive thing you can do. Go through the gates in order and drop candidates as early as possible.
 
 ## Gate 1: metadata (≈ free)
-`ra yt-search "<specific query>" --limit 10`, then `ra yt-info <url>` for promising hits.
+`ra yt-search "<specific query>" --limit 10` **in each relevant language and spelling** (Darija in Arabic script and Latin, Fusha, French…), then `ra yt-info <url>` for promising hits. It shows the video's language and which caption track will be used.
 - Keep: an original source (the outlet or person that recorded it), the right date, plausible length, chapters that match.
 - Drop: reaction videos, compilations, re-uploads (find the original instead), AI-voice slop, anything without a clear origin.
 - Prefer the **original uploader**. A clip from the network's own channel is better evidence than a re-upload.
 - Chapters in `yt-info` often point straight at the right part.
 
 ## Gate 2: transcript (cheap)
-`ra yt-transcript <url> --grep "keyword|synonym|name"` finds the moment. Then `--range MM:SS-MM:SS` reads around it.
+`ra yt-transcript <url> --grep "keyword|synonym|name"` finds the moment. Then `--range MM:SS-MM:SS` reads around it. The transcript is in the video's own language (auto). Matching ignores case, accents and Arabic letter variants, so put spellings and languages in one pattern.
+- **Darija:** auto-captions are often inaccurate. Grep several spellings, use chapters and the description, and treat a hit as a *candidate*. Confirm by listening to the staged segment before quoting.
 - Choose the segment: start 1–3s before the first word you need and end 1–2s after the last. Keep it short (default limit 90s).
 - Read enough context to make sure the quote isn't cut in a misleading way.
 - If there are no captions, look at chapters and the description, or take a short `ra clip` of the likely region and watch it.

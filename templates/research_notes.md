@@ -3,6 +3,7 @@
 > **How to read this:** each section is one sub-question from the brief, in order.
 > ✅ verified (primary source, or 2+ independent sources) · ⚠️ single source / unconfirmed · ❌ disputed or false
 > Asset IDs (A001…) refer to `asset_log.csv`; files are in Drive under `{{slug}}/03_assets/`.
+> Quotes stay verbatim in their original language, followed by a translation; `(AI translation)` / ⚠️ = check it.
 
 ## Summary — read this first
 <!-- 5–8 bullets: the whole story in short, as you'd tell it to a friend. -->
@@ -19,7 +20,8 @@
 - ✅ … — [Source](url) · assets: A001
 
 ### Best quotes
-- "…" — Speaker, context, [link](url) (MM:SS) · asset: A002
+- "…original words…" — Speaker, context, [link](url) (MM:SS) · lang: darija · asset: A002
+  → translation: "…" (AI translation)
 
 ### Visual evidence available
 - A001 CLIP —

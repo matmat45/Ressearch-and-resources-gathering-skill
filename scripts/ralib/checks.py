@@ -12,7 +12,7 @@ import os
 import re
 
 from . import media
-from .util import RAError, run, human_size, truncate
+from .util import RAError, run, human_size, truncate, fold, find_folded
 
 MIN_IMAGE_WIDTH = 1280
 MIN_VIDEO_HEIGHT = 720
@@ -111,7 +111,7 @@ def _inspect_video(path, report, offset=0.0):
 
 
 def _norm(s):
-    return re.sub(r"\s+", " ", s or "").strip().lower()
+    return fold(re.sub(r"\s+", " ", s or "").strip())
 
 
 def _inspect_pdf(path, report, find=None, page=None):
@@ -146,7 +146,8 @@ def _inspect_pdf(path, report, find=None, page=None):
                                        + ", ".join(str(h + 1) for h in hits[:20]))
                 target = hits[0]
             else:
-                report["problems"].append(f"'{truncate(find, 60)}' NOT found in the text layer")
+                report["problems"].append(f"'{truncate(find, 60)}' NOT found in the text layer (Arabic PDFs "
+                                      "sometimes store text in visual order: check the page image)")
         if page:
             if not 1 <= page <= n:
                 raise RAError(f"--page must be 1..{n}")
@@ -157,9 +158,9 @@ def _inspect_pdf(path, report, find=None, page=None):
         img.convert("RGB").save(out, "JPEG", quality=80)
         report["look_at"].append(out)
         text = re.sub(r"\s+", " ", texts[target]).strip()
-        if find and _norm(find) in _norm(text):
-            idx = _norm(text).find(_norm(find))
-            text = text[max(0, idx - 300): idx + len(find) + 300]
+        span = find_folded(text, re.sub(r"\s+", " ", find).strip()) if find else None
+        if span:
+            text = text[max(0, span[0] - 300): span[1] + 300]
         report["text"] = f"page {target + 1} text: " + (truncate(text, 900) or "(none)")
     finally:
         pdf.close()

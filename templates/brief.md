@@ -17,6 +17,17 @@ Status: **DRAFT — awaiting approval**
 - **S02** —
 - **S03** —
 
+## Language plan
+<!-- Where does the knowledge on each sub-question actually live? Pick the languages (darija, fusha, fr, en, es, amazigh…) and say why. See `ra guide languages`. -->
+| Sub-question | Languages | Why |
+|---|---|---|
+| S01 | | |
+
+## Search terms & spellings
+<!-- Grow this during research. Darija in Arabic script AND Latin/3-7-9; every transliteration of names and places. -->
+| Concept | Darija | Fusha | Français | English | Other |
+|---|---|---|---|---|---|
+
 ## Assumptions to test
 <!-- Things we believe but must verify; mark the result in research_notes.md. -->
 -

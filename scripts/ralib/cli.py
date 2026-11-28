@@ -182,7 +182,7 @@ def cmd_yt_info(a):
 
 
 def cmd_yt_transcript(a):
-    vid, chunks = youtube.fetch_transcript(a.url, lang=a.lang, refresh=a.refresh)
+    vid, chunks, tmeta = youtube.fetch_transcript(a.url, lang=a.lang, refresh=a.refresh)
     url = youtube.normalize_url(a.url)
     if a.project or config.state().get("current"):
         try:
@@ -193,7 +193,10 @@ def cmd_yt_transcript(a):
         except RAError:
             pass
     total = fmt_tc(chunks[-1][1]) if chunks else "00:00"
-    print(f"# {vid} | {len(chunks)} chunks | ends {total}")
+    print(f"# {vid} | lang: {tmeta.get('lang')} ({tmeta.get('kind')}) | {len(chunks)} chunks | ends {total}")
+    if tmeta.get("kind") == "auto" and str(tmeta.get("lang", "")).startswith("ar"):
+        print("# note: auto-captions on Arabic-script videos are often poor for Darija. Grep several "
+              "spellings (Arabic script + Latin/3-7-9), and confirm quotes by listening to the staged clip.")
     if a.grep:
         hits, groups = youtube.grep(chunks, a.grep, a.context)
         print(f"# {len(hits)} matching chunk(s) for /{a.grep}/")
@@ -257,7 +260,8 @@ def cmd_screenshot(a):
     name = a.name or web.default_shot_name(a.url)
     out = os.path.join(sd, f"shot_{slugify(name, 60)}.png")
     info = web.screenshot(a.url, out, full=a.full, selector=a.selector, scale=a.scale,
-                          width=a.width, height=a.height, wait_ms=a.wait, hide=a.hide, dark=a.dark)
+                          width=a.width, height=a.height, wait_ms=a.wait, hide=a.hide, dark=a.dark,
+                          locale=a.locale)
     archived = ""
     if a.archive:
         try:
@@ -622,8 +626,9 @@ def build_parser():
     sp.add_argument("--desc-chars", type=int, default=700)
     sp = add("yt-transcript", cmd_yt_transcript, "gate 2: timestamped transcript (cached), with grep/range")
     sp.add_argument("url")
-    sp.add_argument("--lang")
-    sp.add_argument("--grep", help="regex, case-insensitive, e.g. 'bankrupt|chapter 11'")
+    sp.add_argument("--lang", help="auto (default: the video's own language) or a code: ar, fr, en, es")
+    sp.add_argument("--grep", help="regex; ignores case, accents and Arabic letter variants. Use | for "
+                                   "spellings/languages, e.g. 'الحكومة|l7oukouma|gouvernement'")
     sp.add_argument("--context", type=int, default=1, help="chunks of context around grep hits")
     sp.add_argument("--range", help="e.g. 10:00-14:30")
     sp.add_argument("--max-lines", type=int, default=400)
@@ -658,6 +663,7 @@ def build_parser():
     sp.add_argument("--wait", type=int, default=2500, help="ms to wait after load")
     sp.add_argument("--hide", action="append", help="extra CSS selector to hide (repeatable)")
     sp.add_argument("--dark", action="store_true")
+    sp.add_argument("--locale", help="browser language, e.g. ar-MA, fr-MA, en-US (sites that switch language)")
     sp.add_argument("--archive", action="store_true", help="also save the page to the Wayback Machine")
     sp.add_argument("--name")
     sp = add("archive", cmd_archive, "Wayback Machine: save a page now, or find old snapshots")

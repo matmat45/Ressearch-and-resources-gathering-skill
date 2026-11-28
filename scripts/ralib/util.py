@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -254,6 +255,45 @@ EXT_BY_CTYPE = {
     "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "text/html": "html",
     "text/plain": "txt",
 }
+
+
+# ---------- multilingual matching (Arabic / Darija / French / English) ----------
+
+_FOLD_MAP = str.maketrans({
+    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي", "ؤ": "و", "ئ": "ي", "ـ": "",
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+    "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+    "’": "'", "‘": "'", "«": '"', "»": '"',
+})
+
+
+def fold(text):
+    """Search-folding: case, French accents, Arabic hamza/alef/ta-marbuta/ya variants,
+    harakat (vowel marks), tatweel, presentation forms and Arabic-Indic digits.
+    'L'Économie' ~ "l'economie";  'الدّار البيضاء' ~ 'الدار البيضاء';  'مدرسة' ~ 'مدرسه'."""
+    s = unicodedata.normalize("NFKC", text or "").translate(_FOLD_MAP)
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    return s.casefold()
+
+
+def fold_with_map(text):
+    """fold() plus a map from each folded char index to its index in the original text."""
+    out, idx = [], []
+    for i, ch in enumerate(text or ""):
+        for c in fold(ch):
+            out.append(c)
+            idx.append(i)
+    return "".join(out), idx
+
+
+def find_folded(haystack, needle):
+    """(start, end) of needle in haystack using fold(); indices refer to the ORIGINAL haystack."""
+    hay, idx = fold_with_map(haystack)
+    n = fold(needle)
+    pos = hay.find(n) if n else -1
+    if pos < 0:
+        return None
+    return idx[pos], idx[pos + len(n) - 1] + 1
 
 
 def site_name(url):

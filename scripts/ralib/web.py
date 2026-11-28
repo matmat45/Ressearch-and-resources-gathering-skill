@@ -14,7 +14,7 @@ CONSENT_SELECTORS = [
 
 
 def screenshot(url, out_path, full=False, selector=None, scale=None, width=1920, height=1080,
-               wait_ms=2500, hide=None, dark=False):
+               wait_ms=2500, hide=None, dark=False, locale=None):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -26,7 +26,7 @@ def screenshot(url, out_path, full=False, selector=None, scale=None, width=1920,
         try:
             ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=scale,
                                       user_agent=BROWSER_UA, color_scheme="dark" if dark else "light",
-                                      locale="en-US")
+                                      locale=locale or config.get("screenshot_locale") or "en-US")
             page = ctx.new_page()
             page.goto(url, wait_until="domcontentloaded", timeout=60000)
             try:

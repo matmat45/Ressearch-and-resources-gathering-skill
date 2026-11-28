@@ -8,13 +8,16 @@ IDEA ──► /research <topic> ──► you write the script ──► /fetch
           key evidence assets                             missing visuals
 ```
 
+**Multilingual by design.** For each topic and sub-question, the agent decides where the knowledge actually lives (Darija, Fusha, French, English, Spanish, Amazigh…), plans its research languages in the brief, and searches and reads in all of them like a real researcher at a PC. It's not limited to any list of sites. Quotes stay verbatim in their original language, with a translation.
+
 **Nothing is saved unseen.** Every asset is staged, inspected (contact sheet, preview, rendered PDF page, data rows), judged against a written quality gate, and saved with a one-line statement of what was confirmed. The tool refuses anything else. Kept files go to **Google Drive** (through rclone) and are deleted locally, so the machine the agent runs on stays clean.
 
 ## What you get per video
 
 ```
 Drive: YouTube Research/<video-name>/
-├── 00_brief.md                  core question, angle, sub-questions S01…, landscape of existing videos
+├── 00_brief.md                  core question, angle, sub-questions S01…, language plan, search terms
+│                                  in every language/spelling, landscape of existing videos
 ├── 01_research/
 │   ├── research_notes.md        ← what you read while writing: per sub-question, claims ✅/⚠️/❌ with links,
 │   │                              exact quotes with timestamps, asset IDs, open questions, timeline
@@ -76,9 +79,11 @@ Inspection warnings (low resolution, phrase not found in the PDF, wrong file kin
 
 `ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
 
-Run `ra <command> --help` for options. Guides: `method`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
+Run `ra <command> --help` for options. Guides: `method`, `languages`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
 
-Sources searched for images and footage: Wikimedia Commons, Openverse, Library of Congress, NASA, Internet Archive (no keys needed), plus Pexels and Pixabay if you add free API keys (`ra config set pexels_api_key …`). Clips: YouTube and anything else yt-dlp supports (archive.org, Vimeo, C-SPAN, X, many news sites).
+Transcripts use each video's own language automatically, and transcript/PDF search ignores accents, Arabic vowel marks and letter variants (أ/إ/ا, ة/ه, ى/ي, ٢٠١١ = 2011). One search can cover several languages and spellings: `--grep 'الحكومة|l7oukouma|gouvernement'`.
+
+Licensed image and footage search (a helper, not a limit; the agent browses anywhere): Wikimedia Commons, Openverse, Library of Congress, NASA, Internet Archive (no keys needed), plus Pexels and Pixabay if you add free API keys (`ra config set pexels_api_key …`). Clips: YouTube and anything else yt-dlp supports (archive.org, Vimeo, C-SPAN, X, many news sites).
 
 ## Good to know
 

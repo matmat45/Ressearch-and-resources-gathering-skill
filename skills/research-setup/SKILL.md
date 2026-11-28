@@ -24,7 +24,9 @@ Show `ra config show` and offer:
 - Stock footage and photo keys (free): `ra config set pexels_api_key <key>`, `ra config set pixabay_api_key <key>`. Never echo keys back in chat.
 - Default depth: `ra config set default_depth quick|standard|deep`.
 - Checkpoint: `ra config set checkpoint brief|none|section` (brief = approve the brief before deep research, the default).
-- Transcript language: `ra config set sub_langs en`.
+- Research languages pool: `ra config set languages '["darija","fusha","fr","en"]'` (add es, amazigh… if useful). The agent picks per topic from this pool.
+- Notes language: `ra config set notes_language auto` (or darija / fr / en …). Quotes always stay in their original language.
+- Transcripts use each video's own language automatically (`sub_langs auto`).
 - If YouTube ever asks to sign in: export cookies to a file and run `ra config set ytdlp_extra_args '["--cookies","/path/cookies.txt"]'`.
 
 Full reference: `ra guide setup`.

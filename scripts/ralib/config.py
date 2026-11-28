@@ -28,8 +28,17 @@ DEFAULTS = {
     # Workflow defaults
     "default_depth": "standard",   # quick | standard | deep
     "checkpoint": "brief",         # brief | none | section
-    "sub_langs": "en",
+    # Languages the researcher may work in; the agent picks per topic / sub-question.
+    # darija, fusha (MSA), fr, en, es, amazigh ... (order = preference when undecided)
+    "languages": ["darija", "fusha", "fr", "en"],
+    # Language for research notes / shot list prose. "auto" = the language the user writes in.
+    # Quotes are always kept in their original language (+ translation).
+    "notes_language": "auto",
+    # Transcript track: "auto" = the video's own language; or a code like ar, fr, en
+    "sub_langs": "auto",
     "screenshot_scale": 2,
+    # Browser language for screenshots (sites that switch FR/AR by Accept-Language)
+    "screenshot_locale": "en-US",
     # Optional stock APIs (free keys). Env vars PEXELS_API_KEY / PIXABAY_API_KEY also work.
     "pexels_api_key": "",
     "pixabay_api_key": "",
@@ -67,9 +76,21 @@ def _write_json(path, data):
     os.replace(tmp, path)
 
 
+CONFIG_VERSION = 2
+
+
+def _migrate(data):
+    """v1 wrote every default into config.json; drop stale v1 defaults so new defaults apply."""
+    if data.get("config_version", 1) < 2:
+        if data.get("sub_langs") == "en":
+            data.pop("sub_langs")
+    return data
+
+
 def load():
     cfg = dict(DEFAULTS)
-    cfg.update(_read_json(CONFIG_PATH))
+    cfg.update(_migrate(_read_json(CONFIG_PATH)))
+    cfg.pop("config_version", None)
     for key, env in ENV_OVERRIDES.items():
         if os.environ.get(env):
             cfg[key] = os.environ[env]
@@ -95,8 +116,9 @@ def set_value(key, raw):
         val = json.loads(raw) if raw.strip().startswith("[") else raw.split()
     else:
         val = raw
-    data = _read_json(CONFIG_PATH)
+    data = _migrate(_read_json(CONFIG_PATH))
     data[key] = val
+    data["config_version"] = CONFIG_VERSION
     _write_json(CONFIG_PATH, data)
     return val
 
@@ -105,7 +127,8 @@ def ensure_file():
     """Create config.json with defaults if missing. Returns True if created."""
     if os.path.exists(CONFIG_PATH):
         return False
-    _write_json(CONFIG_PATH, DEFAULTS)
+    # only user-changed values live in the file; defaults stay in code so upgrades apply
+    _write_json(CONFIG_PATH, {"config_version": CONFIG_VERSION})
     return True
 
 
