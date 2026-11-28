@@ -10,6 +10,8 @@ description: Install and configure the research and assets toolkit (`ra` with yt
 2. If it warns that `~/.local/bin` is not on PATH, tell the user the line to add to `~/.bashrc`, and use the full path `~/.local/bin/ra` meanwhile (your shell may not reload `~/.bashrc`).
 3. Run `ra doctor`.
 
+After a plugin update, the same steps apply: re-running `install.sh` is safe. It upgrades packages in place and keeps the config, projects and Drive connection, which live outside the plugin folder.
+
 ## 2. Connect Google Drive (rclone, headless)
 The authorisation needs the user's browser once, so walk them through it. Don't run interactive `rclone config` yourself, because it waits for keyboard input.
 1. Ask the user to run `rclone config` in their terminal on this machine: new remote `n`, name `gdrive`, storage `drive`, client_id and secret blank, scope `1` (full access), service account blank, no advanced config.

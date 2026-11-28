@@ -1,12 +1,13 @@
 """`ra` command line. Every command prints compact, agent-friendly text."""
 import argparse
 import glob
+import json
 import os
 import re
 import shutil
 import sys
 
-from . import __version__, checks, config, media, project, search, storage, web, youtube
+from . import __version__, DEPS_VERSION, checks, config, media, project, search, storage, web, youtube
 from .util import (RAError, die, warn, fmt_tc, parse_tc, run, slugify, truncate, which,
                    ext_from_url, probe_url, http_download, site_name, EXT_BY_CTYPE, human_size)
 
@@ -62,6 +63,25 @@ def cmd_doctor(a):
     line(None if not cfg["pixabay_api_key"].startswith("(set") else True, "pixabay key", cfg["pixabay_api_key"])
     cur = config.state().get("current")
     line(True, "project", cur or "(none selected)")
+    for mod in ("pypdfium2", "openpyxl"):
+        try:
+            __import__(mod)
+            line(True, mod, "installed")
+        except ImportError:
+            line(False, mod, "missing -> run /research-setup (install.sh)")
+    if which("fc-list"):
+        n = len(run(["fc-list", ":lang=ar"], timeout=30, check=False).stdout.splitlines())
+        line(n > 0, "arabic fonts", f"{n} font(s)" if n else "none -> run /research-setup (install.sh)")
+    stamp = os.path.join(os.path.expanduser(os.environ.get("RA_HOME", "~/.local/share/research-assets")),
+                         "installed.json")
+    try:
+        with open(stamp, encoding="utf-8") as fh:
+            have = int(json.load(fh).get("deps_version", 0))
+    except (OSError, ValueError):
+        have = 0
+    line(have >= DEPS_VERSION, "toolkit deps",
+         f"v{have} (current)" if have >= DEPS_VERSION else
+         f"v{have} installed, plugin needs v{DEPS_VERSION} -> run /research-setup (install.sh)")
     print("READY" if ok else "NOT READY - fix the !! lines (see `ra guide setup`)")
     return 0 if ok else 1
 

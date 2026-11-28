@@ -2,6 +2,9 @@
 
 After updating, run `ra doctor`. If it reports something missing, run `/research-setup`.
 
+## 0.4.1
+- `ra doctor` now detects an outdated toolkit after a plugin update (new packages, fonts) and says to re-run `/research-setup`. The `ra` command explains itself if the plugin folder moved.
+
 ## 0.4.0
 - Darija auto-captions treated as reliable (no extra listening step).
 
