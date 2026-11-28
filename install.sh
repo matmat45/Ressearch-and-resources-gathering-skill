@@ -65,7 +65,7 @@ say "creating Python environment in $VENV"
 mkdir -p "$DATA_DIR" "$BIN_DIR"
 python3 -m venv "$VENV"
 "$VENV/bin/python" -m pip install -q --upgrade pip
-"$VENV/bin/python" -m pip install -q --upgrade "yt-dlp[default,deno]" playwright pillow
+"$VENV/bin/python" -m pip install -q --upgrade "yt-dlp[default,deno]" playwright pillow pypdfium2 openpyxl
 
 if [ "$NO_BROWSER" -eq 0 ]; then
   say "installing headless Chromium for screenshots"

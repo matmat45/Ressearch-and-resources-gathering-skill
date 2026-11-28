@@ -16,6 +16,8 @@ DEFAULTS = {
     "staging_dir": "~/.cache/research-assets/staging",
     "cache_dir": "~/.cache/research-assets/cache",
     "rclone_bin": "rclone",
+    # Largest single file allowed into staging (stock b-roll, PDFs, datasets)
+    "max_stage_mb": 500,
     # Clip rules
     "max_clip_seconds": 90,
     "video_max_height": 1080,

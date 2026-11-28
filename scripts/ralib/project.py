@@ -28,7 +28,7 @@ ASSET_TYPES = {
 LOG_FIELDS = [
     "id", "section", "type", "description", "source_name", "source_url",
     "time_in", "time_out", "archived_url", "license", "author", "accessed",
-    "filename", "drive_path", "status", "verified", "notes",
+    "filename", "drive_path", "status", "verified", "check_notes", "notes",
 ]
 
 TEXT_FILES = {

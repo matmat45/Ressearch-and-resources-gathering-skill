@@ -3,11 +3,12 @@ import argparse
 import glob
 import os
 import re
+import shutil
 import sys
 
-from . import __version__, config, media, project, search, storage, web, youtube
+from . import __version__, checks, config, media, project, search, storage, web, youtube
 from .util import (RAError, die, warn, fmt_tc, parse_tc, run, slugify, truncate, which,
-                   ext_from_url, probe_url, EXT_BY_CTYPE, human_size)
+                   ext_from_url, probe_url, http_download, site_name, EXT_BY_CTYPE, human_size)
 
 REFERENCES = os.path.join(project.PLUGIN_ROOT, "references")
 
@@ -217,15 +218,17 @@ def cmd_clip(a):
     print(f"staged:  {info['path']}  ({info['size']}, {info['duration'] or 0:.1f}s)")
     print(f"video:   {info['title']}  [{info['channel'] or info['extractor']}]")
     print(f"link:    {youtube.ts_url(info['url'], start)}")
-    print(f"sheet:   {info['sheet']}  ({info['sheet_frames']} frames, every {info['sheet_every']:.1f}s)")
+    print(f"LOOK AT: {info['sheet']}  ({info['sheet_frames']} frames, every {info['sheet_every']:.1f}s)")
+    checks.record(info["path"], {"kind": "media", "look_at": [info["sheet"]], "problems": []})
     chunks = youtube.cached_chunks(info["id"]) if info["extractor"].lower() == "youtube" else None
     if chunks:
         part = youtube.select_range(chunks, start, end)
         if part:
             print("transcript of segment:")
             print("\n".join("  " + l for l in youtube.format_chunks(part)))
-    print("next: look at the sheet (watch the file only if motion matters), then "
-          "`ra save <staged file> --type clip ...` or `ra discard <staged file>`")
+    print("next: look at the sheet (watch the staged file only if motion/audio matters), judge it with\n"
+          "      `ra guide quality-gate`, then `ra save <staged> --type clip --verified sheet|watched "
+          "--confirms \"...\" ...` or `ra discard <staged>`")
 
 
 def cmd_sheet(a):
@@ -245,7 +248,8 @@ def cmd_media_search(a):
     search.print_results(res)
     if a.sheet:
         print(f"preview sheet: {media.image_sheet(res)}")
-    print("save one with: ra save --result R<n> --type image|broll --section S0x --desc <short-desc>")
+    print("next: shortlist from the list/sheet, then stage each candidate to inspect the real file:\n"
+          "      ra stage --result R<n> --type image|broll")
 
 
 def cmd_screenshot(a):
@@ -261,14 +265,16 @@ def cmd_screenshot(a):
         except RAError as e:
             print(f"archive: failed - {e}")
     media.write_sidecar(out, {"url": a.url, "final_url": info["final_url"], "title": info["title"],
-                              "archived_url": archived})
+                              "archived_url": archived, "source_name": site_name(info["final_url"] or a.url)})
     preview = media.preview_image(out)
+    checks.record(out, {"kind": "image", "look_at": [preview], "problems": []})
     print(f"staged:  {out}  ({human_size(os.path.getsize(out))}, scale {info['scale']}x)")
-    print(f"check:   {preview}  (small preview - look at this one)")
+    print(f"LOOK AT: {preview}  (small preview of the full-resolution file)")
     print(f"page:    {truncate(info['title'], 90)}")
     if archived:
         print(f"archive: {archived}")
-    print("next: view the image to check it, then `ra save <staged file> --type screenshot ...` or `ra discard`")
+    print("next: look at it (outlet + date visible? no banner/paywall overlay? right text?), then\n"
+          "      `ra save <staged> --type screenshot --verified viewed --confirms \"...\" ...` or `ra discard`")
 
 
 def cmd_archive(a):
@@ -283,109 +289,220 @@ def cmd_archive(a):
             print(f"{ts[:4]}-{ts[4:6]}-{ts[6:8]} {ts[8:10]}:{ts[10:12]}  {s['url']}")
 
 
-# ---------------------------------------------------------------- saving & log
+# ---------------------------------------------------------------- stage -> inspect -> save
 
-def _guess_ext(atype, src, is_url, given, ctype=""):
-    if given:
-        return given.lstrip(".").lower()
-    if not is_url:
-        ext = os.path.splitext(src)[1].lstrip(".").lower()
-        if ext:
-            return ext
-    else:
-        ctype = ctype.split(";")[0].strip().lower()
-        if ctype in EXT_BY_CTYPE and ctype not in ("application/octet-stream",):
-            return EXT_BY_CTYPE[ctype]
-        ext = ext_from_url(src)
-        if ext and ext not in ("php", "aspx", "asp", "cgi", "html", "htm"):
-            return ext
-    return project.ASSET_TYPES[atype][2]
+VERIFY_METHODS = {
+    "sheet": "looked at the contact sheet",
+    "watched": "watched the staged segment natively",
+    "viewed": "looked at the image / preview",
+    "read": "read the page text / data rows",
+    "listened": "listened to the staged audio",
+}
+CONFIRM_MIN_CHARS = 20
 
 
-def _check_url_is_file(url, atype, ext_given):
-    """Refuse to save error pages / web pages as if they were files. Returns content type."""
+def _check_url_is_file(url, ext_given=None):
+    """Refuse error pages / web pages before downloading. Returns content type."""
     status, ctype, _final = probe_url(url)
     if status is not None and status >= 400:
-        raise RAError(f"URL returned HTTP {status} - nothing saved. Find another copy (try "
-                      "`ra archive find <url>`), or log it with --status manual.")
+        raise RAError(f"URL returned HTTP {status} - nothing staged. Find another copy (try "
+                      "`ra archive find <url>`), or log it with `ra save --status manual`.")
     base = ctype.split(";")[0].strip().lower()
     if base in ("text/html", "application/xhtml+xml") and (ext_given or "").lower() not in ("html", "htm"):
-        raise RAError("URL returns a web page (text/html), not a file - nothing saved. Use the direct "
-                      "file link, `ra screenshot <url>` for the page itself, or --status manual "
-                      "(add --ext html to really keep the HTML).")
+        raise RAError("URL returns a web page (text/html), not a file - nothing staged. Use the direct "
+                      "file link, or `ra screenshot <url>` for the page itself.")
     if status is None:
         warn("could not pre-check the URL; trying the download anyway")
     return ctype
+
+
+def _ext_for(url, ctype, given, atype):
+    if given:
+        return given.lstrip(".").lower()
+    base = ctype.split(";")[0].strip().lower()
+    generic = base in ("", "text/plain", "application/octet-stream", "binary/octet-stream")
+    if base in EXT_BY_CTYPE and not generic:
+        return EXT_BY_CTYPE[base]
+    ext = ext_from_url(url)  # servers often label .csv/.mp4 as text/plain or octet-stream
+    if ext and ext not in ("php", "aspx", "asp", "cgi", "html", "htm"):
+        return ext
+    if base in EXT_BY_CTYPE:
+        return EXT_BY_CTYPE[base]
+    return project.ASSET_TYPES[atype][2]
+
+
+def _unique(path):
+    stem, ext = os.path.splitext(path)
+    n = 2
+    while os.path.exists(path):
+        path = f"{stem}-{n}{ext}"
+        n += 1
+    return path
+
+
+def cmd_stage(a):
+    """Bring a file into staging (download or copy) and inspect it. Nothing is saved yet."""
+    if a.type not in project.ASSET_TYPES:
+        die(f"--type must be one of: {', '.join(project.ASSET_TYPES)}")
+    meta = {"source_url": a.source_url or "", "license": a.license or "", "author": a.author or "",
+            "source_name": a.source_name or ""}
+    src = a.source
+    if a.result:
+        r = search.get_result(a.result)
+        src = src or r.get("download_url")
+        if not src:
+            die(f"{a.result} has no direct file. Open {r.get('page_url')}, or use `ra clip` for films.")
+        meta["source_url"] = meta["source_url"] or r.get("page_url") or ""
+        meta["license"] = meta["license"] or r.get("license") or ""
+        meta["author"] = meta["author"] or r.get("author") or ""
+        meta["source_name"] = meta["source_name"] or (r.get("source") or "").split("/")[0]
+        meta["title"] = r.get("title") or ""
+    if not src:
+        die("give a URL or local file, or --result R<n> from the last media-search")
+    sd = media.staging_dir()
+    max_bytes = int(config.get("max_stage_mb") or 500) * 1024 * 1024
+    if re.match(r"^https?://", src):
+        ctype = _check_url_is_file(src, a.ext)
+        ext = _ext_for(src, ctype, a.ext, a.type)
+        name = slugify(a.name or os.path.splitext(os.path.basename(src.split("?")[0]))[0] or a.type, 50)
+        dest = _unique(os.path.join(sd, f"stage_{name}.{ext}"))
+        http_download(src, dest, max_bytes=max_bytes)
+        meta["file_url"] = src
+        meta["source_url"] = meta["source_url"] or src
+    else:
+        if not os.path.isfile(src):
+            die(f"file not found: {src}")
+        ext = (a.ext or os.path.splitext(src)[1].lstrip(".") or project.ASSET_TYPES[a.type][2]).lower()
+        name = slugify(a.name or os.path.splitext(os.path.basename(src))[0], 50)
+        dest = _unique(os.path.join(sd, f"stage_{name}.{ext}"))
+        shutil.copy2(src, dest)
+    if not meta["source_name"] and meta["source_url"]:
+        meta["source_name"] = site_name(meta["source_url"])
+    # correct a wrong extension using the real bytes
+    kind = checks.sniff(dest)
+    fix = {"pdf": "pdf", "json": "json", "xlsx": "xlsx"}.get(kind)
+    if fix and not dest.endswith("." + fix):
+        newp = _unique(os.path.splitext(dest)[0] + "." + fix)
+        os.replace(dest, newp)
+        dest = newp
+    media.write_sidecar(dest, {k: v for k, v in meta.items() if v})
+    try:
+        report = checks.inspect(dest, a.type, find=a.find, page=a.page)
+    except RAError:
+        media.discard([dest])
+        raise
+    checks.print_report(dest, report)
+    print("next: open every LOOK AT file (and READ text), judge it with `ra guide quality-gate`, then\n"
+          "      `ra save <staged> --type ... --verified <how> --confirms \"<what you confirmed>\"` "
+          "or `ra discard <staged>`")
+
+
+def cmd_inspect(a):
+    """Re-inspect a staged file, e.g. another PDF page or a phrase search."""
+    if not os.path.isfile(a.path):
+        die(f"file not found: {a.path}")
+    side = media.read_sidecar(a.path)
+    atype = a.type or ("clip" if side.get("start") is not None else "other")
+    report = checks.inspect(a.path, atype, find=a.find, page=a.page,
+                            offset=float(side.get("start") or 0))
+    checks.print_report(a.path, report)
 
 
 def cmd_save(a):
     slug = project.resolve(a.project)
     if a.type not in project.ASSET_TYPES:
         die(f"--type must be one of: {', '.join(project.ASSET_TYPES)}")
+    src = a.source
+    notes = a.notes or ""
+
+    # ---- MANUAL: nothing downloaded, just a precise pointer for the human
+    if a.status == "manual":
+        if src and not re.match(r"^https?://", src):
+            die("--status manual takes no file (give --source-url instead)")
+        if not (a.source_url or src):
+            die("--status manual needs --source-url (exact link, timestamped for video)")
+        if len(notes) < 5:
+            die("--status manual needs --notes explaining why (paywall, failed download, login, ...)")
+        rows = project.read_log(slug)
+        aid = project.next_id(rows)
+        project.append_log(slug, {
+            "id": aid, "section": (a.section or "GEN").upper(), "type": a.type, "description": a.desc,
+            "source_name": a.source_name or "", "source_url": a.source_url or src,
+            "time_in": a.time_in or "", "time_out": a.time_out or "", "archived_url": a.archived_url or "",
+            "license": a.license or "", "author": a.author or "", "accessed": project.today(),
+            "filename": "", "drive_path": "", "status": "manual", "verified": "", "check_notes": "",
+            "notes": notes,
+        })
+        print(f"{aid} logged as MANUAL (no file) - {a.desc}")
+        return
+
+    # ---- SAVED: only staged + inspected files, with an explicit confirmation
+    if not src:
+        die("give the staged file to save (from `ra stage`, `ra clip` or `ra screenshot`)")
+    if re.match(r"^https?://", src):
+        die("files are never saved straight from a URL. Stage and inspect first:\n"
+            f"  ra stage \"{src}\" --type {a.type}")
+    if not os.path.isfile(src):
+        die(f"file not found: {src}")
+    if not os.path.realpath(src).startswith(os.path.realpath(media.staging_dir()) + os.sep):
+        die(f"only staged files can be saved. Stage it first: ra stage \"{src}\" --type {a.type}")
+    if not checks.is_inspected(src):
+        die("this file was never inspected. Run `ra inspect <file>` and look at the result first.")
+    if a.verified not in VERIFY_METHODS:
+        die("--verified is required: " + ", ".join(f"{k} ({v})" for k, v in VERIFY_METHODS.items()))
+    confirms = (a.confirms or "").strip()
+    if len(confirms) < CONFIRM_MIN_CHARS:
+        die("--confirms is required: one sentence on what you checked and confirmed, e.g. "
+            "\"Shows the CEO saying 'nobody saw it coming', face visible, no watermark, 1080p\"")
+
+    side = media.read_sidecar(src)
+    problems = (side.get("inspected") or {}).get("problems") or []
+    src_url, lic, author, src_name = a.source_url, a.license, a.author, a.source_name
+    t_in, t_out, archived = a.time_in, a.time_out, a.archived_url
+    if side.get("start") is not None:  # staged clip
+        src_url = src_url or youtube.ts_url(side.get("url", ""), side["start"])
+        t_in = t_in or fmt_tc(side["start"])
+        t_out = t_out or fmt_tc(side["end"])
+        src_name = src_name or side.get("channel") or side.get("extractor")
+        if side.get("title") and side["title"] not in notes:
+            notes = (notes + " | " if notes else "") + f"from: {side['title']}"
+    elif side.get("final_url") or side.get("url"):  # staged screenshot
+        src_url = src_url or side.get("final_url") or side["url"]
+        archived = archived or side.get("archived_url")
+        if side.get("title") and side["title"] not in notes:
+            notes = (notes + " | " if notes else "") + f"page: {side['title']}"
+    src_url = src_url or side.get("source_url") or ""
+    lic = lic or side.get("license") or ""
+    author = author or side.get("author") or ""
+    src_name = src_name or side.get("source_name") or ""
+    if side.get("file_url") and side["file_url"] != src_url and side["file_url"] not in notes:
+        notes = (notes + " | " if notes else "") + f"file: {side['file_url']}"
+    if not lic:
+        die("--license is required (e.g. 'Public domain', 'CC BY 4.0', 'fair-use candidate (CNN)'). "
+            "Use 'unknown' only if it truly can't be found, and say why in --notes.")
+    if not src_url:
+        die("--source-url is required (the page you would cite)")
+    if problems and not a.accept_problems:
+        die("inspection flagged: " + "; ".join(problems) + ". Pick another asset, or if it is still "
+            "the best option, re-run with --accept-problems and say why in --confirms.")
+
     rows = project.read_log(slug)
     aid = project.next_id(rows)
-    src = a.source
-    src_url, lic, author, src_name = a.source_url, a.license, a.author, a.source_name
-    t_in, t_out, archived, notes = a.time_in, a.time_out, a.archived_url, a.notes or ""
-
-    if a.result:
-        r = search.get_result(a.result)
-        src = src or r.get("download_url")
-        src_url = src_url or r.get("page_url")
-        lic = lic or r.get("license")
-        author = author or r.get("author")
-        src_name = src_name or r.get("source", "").split("/")[0]
-        if not src:
-            die(f"{a.result} has no direct file. Open {r.get('page_url')} or use `ra clip` for films.")
-
-    is_url = bool(src) and bool(re.match(r"^https?://", src))
-    if src and not is_url:
-        if not os.path.isfile(src):
-            die(f"file not found: {src}")
-        side = media.read_sidecar(src)
-        if side.get("start") is not None:  # staged clip
-            src_url = src_url or youtube.ts_url(side.get("url", ""), side["start"])
-            t_in = t_in or fmt_tc(side["start"])
-            t_out = t_out or fmt_tc(side["end"])
-            src_name = src_name or side.get("channel") or side.get("extractor")
-            if side.get("title") and side["title"] not in notes:
-                notes = (notes + " | " if notes else "") + f"from: {side['title']}"
-        elif side.get("url"):  # staged screenshot
-            src_url = src_url or side.get("final_url") or side["url"]
-            archived = archived or side.get("archived_url")
-            if side.get("title") and side["title"] not in notes:
-                notes = (notes + " | " if notes else "") + f"page: {side['title']}"
-
-    status = a.status or ("manual" if not src else "saved")
-    filename, rel, dest = "", "", ""
-    if src and status != "manual":
-        ctype = _check_url_is_file(src, a.type, a.ext) if is_url else ""
-        ext = _guess_ext(a.type, src, is_url, a.ext, ctype)
-        filename = project.build_filename(a.section, a.type, src_name, a.desc, aid, ext)
-        rel = project.asset_rel(slug, a.type, filename)
-        if is_url:
-            dest = storage.put_url(src, rel, media.staging_dir())
-        else:
-            in_staging = os.path.realpath(src).startswith(os.path.realpath(media.staging_dir()) + os.sep)
-            dest = storage.put_file(src, rel, move=True)
-            if in_staging:  # remove its contact sheet / sidecar too
-                media.discard([src])
-    row = {
+    ext = (a.ext or os.path.splitext(src)[1].lstrip(".") or project.ASSET_TYPES[a.type][2]).lower()
+    filename = project.build_filename(a.section, a.type, src_name, a.desc, aid, ext)
+    rel = project.asset_rel(slug, a.type, filename)
+    dest = storage.put_file(src, rel, move=True)
+    media.discard([src])  # its sheet / preview / sidecar
+    if problems:
+        confirms += " [accepted: " + "; ".join(problems) + "]"
+    project.append_log(slug, {
         "id": aid, "section": (a.section or "GEN").upper(), "type": a.type, "description": a.desc,
-        "source_name": src_name or "", "source_url": src_url or (src if is_url else ""),
-        "time_in": t_in or "", "time_out": t_out or "", "archived_url": archived or "",
-        "license": lic or "", "author": author or "", "accessed": project.today(),
-        "filename": filename, "drive_path": rel, "status": status, "verified": a.verified or "",
-        "notes": notes,
-    }
-    project.append_log(slug, row)
-    if status == "manual":
-        print(f"{aid} logged as MANUAL (no file) - {a.desc}")
-    else:
-        print(f"{aid} saved -> {dest}")
-    if not row["license"] and a.type in ("image", "broll", "audio"):
-        print("note: licence empty - add it with `ra log-edit "
-              f"{aid} --license \"...\"` if known")
+        "source_name": src_name, "source_url": src_url, "time_in": t_in or "", "time_out": t_out or "",
+        "archived_url": archived or "", "license": lic, "author": author, "accessed": project.today(),
+        "filename": filename, "drive_path": rel, "status": "saved", "verified": a.verified,
+        "check_notes": confirms, "notes": notes,
+    })
+    print(f"{aid} saved -> {dest}")
 
 
 def cmd_log(a):
@@ -411,6 +528,8 @@ def cmd_log(a):
             print(f"      {r['source_url']}")
             print(f"      file: {r['filename'] or '-'}  licence: {truncate(r['license'], 60) or '-'}"
                   f"  verified: {r['verified'] or '-'}")
+            if r.get("check_notes"):
+                print(f"      checked: {truncate(r['check_notes'], 160)}")
             if r.get("notes"):
                 print(f"      notes: {truncate(r['notes'], 120)}")
 
@@ -546,13 +665,30 @@ def build_parser():
     sp.add_argument("url")
     sp.add_argument("--date", help="YYYY / YYYYMM / YYYYMMDD -> closest snapshot")
 
-    sp = add("save", cmd_save, "THE way to keep an asset: name it, upload it, log it")
-    sp.add_argument("source", nargs="?", help="staged file or URL (omit with --result or --status manual)")
+    sp = add("stage", cmd_stage, "download/copy a file to staging and INSPECT it (nothing saved yet)")
+    sp.add_argument("source", nargs="?", help="URL or local file (or use --result)")
+    sp.add_argument("--type", required=True, help=", ".join(project.ASSET_TYPES))
+    sp.add_argument("--result", help="R<n> from the last media-search")
+    sp.add_argument("--find", help="PDF: phrase to locate; shows that page")
+    sp.add_argument("--page", type=int, help="PDF: page to render and read")
+    sp.add_argument("--name", help="short name for the staged file")
+    sp.add_argument("--ext")
+    sp.add_argument("--source-name")
+    sp.add_argument("--source-url", help="page to cite, if different from the file URL")
+    sp.add_argument("--license")
+    sp.add_argument("--author")
+    sp = add("inspect", cmd_inspect, "re-inspect a staged file (another PDF page, a phrase, a fresh sheet)")
+    sp.add_argument("path")
+    sp.add_argument("--type")
+    sp.add_argument("--find")
+    sp.add_argument("--page", type=int)
+
+    sp = add("save", cmd_save, "keep an INSPECTED staged file: name, upload, log (or log a MANUAL item)")
+    sp.add_argument("source", nargs="?", help="staged file (from stage / clip / screenshot)")
     sp.add_argument("--type", required=True, help=", ".join(project.ASSET_TYPES))
     sp.add_argument("--desc", required=True, help="short description, becomes part of filename")
     sp.add_argument("--section", help="S01, S02 … (sub-question / chapter), default GEN")
     sp.add_argument("--project")
-    sp.add_argument("--result", help="R<n> from the last media-search")
     sp.add_argument("--source-name", help="publisher/channel, e.g. CNN, NASA, NYT")
     sp.add_argument("--source-url")
     sp.add_argument("--in", dest="time_in")
@@ -562,8 +698,11 @@ def build_parser():
     sp.add_argument("--archived-url")
     sp.add_argument("--notes")
     sp.add_argument("--ext")
-    sp.add_argument("--status", choices=["saved", "manual"])
-    sp.add_argument("--verified", help="how it was checked: sheet | watched | transcript | viewed | no")
+    sp.add_argument("--status", choices=["manual"], help="manual = log a pointer, no file")
+    sp.add_argument("--verified", help="how you checked it: " + " | ".join(VERIFY_METHODS))
+    sp.add_argument("--confirms", help="one sentence: what you checked and confirmed")
+    sp.add_argument("--accept-problems", action="store_true",
+                    help="save despite inspection warnings (explain in --confirms)")
     sp = add("log", cmd_log, "list assets in the project log")
     sp.add_argument("--project")
     sp.add_argument("--section")

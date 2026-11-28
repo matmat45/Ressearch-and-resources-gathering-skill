@@ -8,7 +8,7 @@ IDEA ──► /research <topic> ──► you write the script ──► /fetch
           key evidence assets                             missing visuals
 ```
 
-All media goes straight to **Google Drive** (through rclone), so the machine the agent runs on stays clean.
+**Nothing is saved unseen.** Every asset is staged, inspected (contact sheet, preview, rendered PDF page, data rows), judged against a written quality gate, and saved with a one-line statement of what was confirmed. The tool refuses anything else. Kept files go to **Google Drive** (through rclone) and are deleted locally, so the machine the agent runs on stays clean.
 
 ## What you get per video
 
@@ -25,7 +25,8 @@ Drive: YouTube Research/<video-name>/
 │   ├── clips/                   S02_CLIP_cnbc_ceo-denies-fraud_A014.mp4  (only the needed segment)
 │   ├── screenshots/             headlines, articles, posts (2× resolution, outlet + date visible)
 │   ├── images/  broll/  documents/  data/  maps/  audio/
-├── asset_log.csv                one row per asset: source URL (timestamped), in/out, licence, author, how verified
+├── asset_log.csv                one row per asset: source URL (timestamped), in/out, licence, author,
+│                                  how it was checked + what was confirmed
 └── shot_list.md                 beat-by-beat visuals for your script: HAVE / FOUND / MANUAL / MAKE / MISSING
 ```
 
@@ -58,15 +59,24 @@ The agent never watches whole videos to find a moment:
 1. **Metadata.** Search results, channel, date, chapters. Drop the obvious misses.
 2. **Transcript.** Grep the timestamped transcript to find the exact segment.
 3. **Visual check.** Download **only that segment** and build a **contact sheet** (one image with a frame every ~2s, labelled with the original timestamps). The agent looks at one image instead of watching. It watches the segment natively only when motion or audio matters.
-4. **Save.** Upload to Drive, log it, delete the local copy.
+4. **Judge and save.** Check against the quality gate, then save with what was confirmed. Upload to Drive, log, delete the local copy.
 
-Image and b-roll searches work the same way: one labelled preview grid instead of opening every result.
+Image and b-roll searches work the same way: one labelled preview grid to shortlist, then the real file of each candidate is staged and inspected before it can be saved.
+
+## The quality gate (nothing is saved unseen)
+
+`ra save` only accepts files that went through `ra clip`, `ra screenshot` or `ra stage` **and** were inspected. It requires:
+- `--verified`: how the asset was checked (sheet, watched, viewed, read or listened)
+- `--confirms`: a specific sentence about what was confirmed, e.g. *"Page 14 contains the quoted sentence; header shows the 2019 annual report"*
+- a licence and a source page
+
+Inspection warnings (low resolution, phrase not found in the PDF, wrong file kind) block the save unless explicitly accepted with a reason. Direct URL-to-Drive saving doesn't exist. The checklist is relevance, authentic origin, accuracy, usable quality and rights recorded: [`references/quality-gate.md`](references/quality-gate.md).
 
 ## The `ra` toolkit (what the agent uses)
 
-`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra archive save|find` · `ra save` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
+`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
 
-Run `ra <command> --help` for options. Guides: `method`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
+Run `ra <command> --help` for options. Guides: `method`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
 
 Sources searched for images and footage: Wikimedia Commons, Openverse, Library of Congress, NASA, Internet Archive (no keys needed), plus Pexels and Pixabay if you add free API keys (`ra config set pexels_api_key …`). Clips: YouTube and anything else yt-dlp supports (archive.org, Vimeo, C-SPAN, X, many news sites).
 

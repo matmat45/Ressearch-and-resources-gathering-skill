@@ -152,14 +152,38 @@ def http_json(url, headers=None, timeout=30, params=None, retries=1):
             raise RAError(f"read failed for {url.split('?')[0]}: {e}") from e
 
 
-def http_download(url, dest, headers=None, timeout=120):
+def http_download(url, dest, headers=None, timeout=120, max_bytes=None):
+    """Download to dest. Aborts (and deletes the partial file) above max_bytes."""
     hdrs = {"User-Agent": BROWSER_UA}
     hdrs.update(headers or {})
     os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-    with http_request(url, headers=hdrs, timeout=timeout) as r, open(dest + ".part", "wb") as f:
-        shutil.copyfileobj(r, f, length=1 << 20)
-        ctype = r.headers.get("Content-Type", "")
-    os.replace(dest + ".part", dest)
+    part = dest + ".part"
+    try:
+        with http_request(url, headers=hdrs, timeout=timeout) as r, open(part, "wb") as f:
+            ctype = r.headers.get("Content-Type", "")
+            length = r.headers.get("Content-Length")
+            if max_bytes and length and length.isdigit() and int(length) > max_bytes:
+                raise RAError(f"file is {human_size(int(length))}, over the {human_size(max_bytes)} "
+                              "staging limit (config max_stage_mb)")
+            got = 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                got += len(chunk)
+                if max_bytes and got > max_bytes:
+                    raise RAError(f"download exceeded the {human_size(max_bytes)} staging limit "
+                                  "(config max_stage_mb)")
+                f.write(chunk)
+    except (TimeoutError, OSError, http.client.HTTPException) as e:
+        if os.path.exists(part):
+            os.remove(part)
+        raise RAError(f"download failed: {e}") from e
+    except RAError:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+    os.replace(part, dest)
     return ctype
 
 
@@ -230,6 +254,15 @@ EXT_BY_CTYPE = {
     "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "text/html": "html",
     "text/plain": "txt",
 }
+
+
+def site_name(url):
+    """'https://en.wikipedia.org/x' -> 'wikipedia'; 'www.bbc.co.uk' -> 'bbc'."""
+    host = urllib.parse.urlparse(url).netloc.split("@")[-1].split(":")[0].lower()
+    labels = [l for l in host.split(".") if l and l != "www"]
+    if len(labels) >= 3 and labels[-2] in ("co", "com", "org", "net", "gov", "ac", "edu"):
+        return labels[-3]
+    return labels[-2] if len(labels) >= 2 else (labels[0] if labels else "")
 
 
 def ext_from_url(url):

@@ -5,6 +5,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import tempfile
 
@@ -216,7 +217,8 @@ def discard(paths):
         if not rp.startswith(sd + os.sep):
             raise RAError(f"refusing to delete outside staging: {p}")
         stem = os.path.splitext(rp)[0]
-        for f in [rp, stem + ".meta.json", stem + "_preview.jpg"] + glob.glob(stem + "_sheet*.jpg"):
+        arts = glob.glob(glob.escape(stem) + "_sheet*.jpg") + glob.glob(glob.escape(stem) + "_page*.jpg")
+        for f in [rp, stem + ".meta.json", stem + "_preview.jpg"] + arts:
             if os.path.exists(f):
                 os.remove(f)
                 removed.append(f)
@@ -236,13 +238,19 @@ def clean_staging():
     return n
 
 
+def is_artifact(base):
+    return (base == "last_search.json" or base.startswith("search_sheet") or base.endswith(".meta.json")
+            or base.endswith("_preview.jpg") or base.endswith(".part")
+            or re.search(r"_(sheet|page\d+)\.jpg$", base) is not None)
+
+
 def list_staging():
     sd = staging_dir()
     out = []
     for f in sorted(glob.glob(os.path.join(sd, "*"))):
         base = os.path.basename(f)
-        if base == "last_search.json" or base.startswith("search_sheet") or base.endswith("_preview.jpg"):
-            continue  # bookkeeping, not assets waiting for a decision
+        if is_artifact(base):
+            continue  # bookkeeping / check artifacts, not assets waiting for a decision
         if os.path.isfile(f):
             out.append((f, human_size(os.path.getsize(f))))
     return out

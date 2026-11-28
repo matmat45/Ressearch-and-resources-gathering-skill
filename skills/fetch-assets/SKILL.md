@@ -13,7 +13,7 @@ All heavy work goes through `ra`. Run `ra <command> --help` when unsure.
 1. Run `ra doctor`. If `ra` is not found, try `~/.local/bin/ra doctor` (and use that full path for every `ra` command). If neither exists, run `bash scripts/install.sh` from this skill's directory.
 2. Pick the project: the one the user names, else the current one (`ra status`). If no project exists, create one with `ra init <name> --title "…"`. Without research notes, the fact check below is limited, so say so.
 3. Store the script: save the user's text or file with `ra script add <file>` (or `ra script add -` for piped text). It prints the version and the previous version if any.
-4. Read `ra guide visual-planning` (once per session). Read `ra guide video-funnel` and `ra guide sourcing` before fetching.
+4. Read `ra guide visual-planning` (once per session). Before fetching, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
 
 ## Step 1: Break the script into beats
 - Read the script, `01_research/research_notes.md` and `ra log -v` (what already exists).
@@ -26,10 +26,11 @@ All heavy work goes through `ra`. Run `ra <command> --help` when unsure.
 Compare the factual claims in the script with `research_notes.md`. List any claim that has no ✅ or ⚠️ backing under **Unsourced claims** in `shot_list.md`, with a suggested source if you find one quickly. Never edit the user's script.
 
 ## Step 3: Fetch the gaps (MUST first, then SHOULD, then NICE)
-For each beat that isn't HAVE or MAKE:
-- **Evidence clip:** run the video funnel: `ra yt-search` → `ra yt-transcript --grep` → `ra clip --start --end` → look at the contact sheet (watch the staged file natively only if motion or audio matters) → `ra save <file> --type clip --section … --desc … --verified sheet` or `ra discard`.
-- **Screenshot / document / data:** `ra screenshot … --archive` then view it and `ra save`; for documents and data, `ra save <url> --type document|data --notes "…"`.
-- **Image / b-roll:** `ra media-search "<concrete query>" --kind image|video --sheet`, look at the preview sheet, then `ra save --result Rn --type image|broll …`. Add 1–2 alternates for MUST and SHOULD beats when cheap.
+For each beat that isn't HAVE or MAKE. **Nothing is saved unseen:** stage → inspect (open every `LOOK AT` file, read every `READ` block) → judge against `ra guide quality-gate` **for this beat** → `ra save … --verified <how> --confirms "<what you confirmed>"` or `ra discard`.
+- **Evidence clip:** video funnel: `ra yt-search` → `ra yt-transcript --grep` → `ra clip --start --end` → contact sheet (watch the staged file natively only if motion or audio matters) → save or discard.
+- **Screenshot:** `ra screenshot … --archive`, then look at the preview.
+- **Document / data:** `ra stage <url> --type document --find "phrase"` or `--type data`, then read the page or rows.
+- **Image / b-roll:** `ra media-search "<concrete query>" --kind image|video --sheet` to shortlist, then `ra stage --result Rn --type image|broll` and inspect the real file. Add 1–2 alternates for MUST and SHOULD beats when cheap, each one inspected the same way.
 - **Can't get it:** paywalled or failed downloads go in as `ra save --status manual …` with the exact URL and timestamps. If nothing suitable exists, mark the beat MISSING and write what you tried plus a workable alternative (another visual, a MAKE graphic, a stock substitute).
 - After each beat, update its row in `shot_list.md`: Status (FOUND / MANUAL / MISSING) and asset IDs.
 
@@ -41,6 +42,6 @@ For each beat that isn't HAVE or MAKE:
 
 ## Rules
 - Reuse before fetching. Never download something the log already has.
-- Every kept file goes through `ra save` with the right `--section`. Media never stays on this machine.
+- **Nothing is saved unseen.** Every kept file is staged, inspected and judged against the quality gate for its beat, then saved with the right `--section` and a specific `--confirms`. A gap marked MISSING is better than a weak asset. Media never stays on this machine.
 - Never invent sources, URLs, timestamps or licences.
 - Respect rights (`ra guide rights`): record licences, keep clips short, flag NC-licensed and watermarked material, never bypass paywalls.

@@ -2,7 +2,8 @@
 
 No-key sources: Wikimedia Commons, Openverse, NASA, Library of Congress, Internet Archive.
 Optional keys:  Pexels, Pixabay (free) for stock photos and b-roll.
-Results are cached as R1..Rn so `ra save --result R3` can fill in source/licence/author.
+Results are cached as R1..Rn so `ra stage --result R3` can fetch the file for inspection
+and carry its source/licence/author through to `ra save`.
 """
 import concurrent.futures as cf
 import json

@@ -12,7 +12,7 @@ All heavy work goes through the `ra` command line tool. Run `ra <command> --help
 ## Step 0: Setup check
 1. Run `ra doctor`. If `ra` is not found, try `~/.local/bin/ra doctor` (and use that full path for every `ra` command below). If neither exists, run `bash scripts/install.sh` from this skill's directory, then `ra doctor` again.
 2. If storage shows `!!`, or local mode while the user expects Drive, stop and follow the `research-setup` skill (or `ra guide setup`).
-3. Read the method once: `ra guide method`. Read `ra guide video-funnel` and `ra guide sourcing` before your first asset capture.
+3. Read the method once: `ra guide method`. Before your first asset capture, read `ra guide quality-gate`, `ra guide video-funnel` and `ra guide sourcing`.
 
 ## Step 1: Start the project
 - From the request, work out: the topic, the depth (`quick` / `standard` / `deep`; default from `ra config get default_depth`), and the checkpoint mode (`ra config get checkpoint`). The user overrides these with words like "go fully autonomous", "no checkpoint", "deep dive" or "quick pass".
@@ -33,14 +33,14 @@ For each sub-question, following the depth preset in `ra guide method`:
    - Visual evidence: the asset IDs you saved.
    - Open questions and leads.
 3. **Add each source** to `01_research/sources.md` with its tier (P / S / T).
-4. **Capture evidence assets as you find them.** Don't wait until the end. Typical captures:
-   - Quote or event on video: run the video funnel (`yt-search` → `yt-transcript --grep` → `clip` → look at the contact sheet → `save` or `discard`).
-   - Headline, article, post or statement: `ra screenshot <url> --selector <css> --archive`, look at the PNG, then `ra save … --type screenshot`.
-   - Report or filing: `ra save <pdf-url> --type document --notes "p.N: '…'"`.
-   - Archival photo or portrait: `ra media-search "<query>" --sheet`, look at the sheet, then `ra save --result Rn --type image`.
-   - Numbers: `ra save <dataset-url> --type data`, and add a row to "Numbers worth putting on screen".
-   - Paywalled, failed, or needs a human: `ra save --status manual …` with exact URL and timestamps.
-   Always pass `--section S0x` and a short `--desc`. Use `--verified sheet|watched|viewed|transcript` to record how you checked it.
+4. **Capture evidence assets as you find them.** Don't wait until the end. **Nothing is saved unseen:** every capture is stage → inspect (open every `LOOK AT` file, read every `READ` block) → judge against `ra guide quality-gate` → `ra save … --verified <how> --confirms "<what you confirmed>"` or `ra discard`. Typical captures:
+   - Quote or event on video: video funnel (`yt-search` → `yt-transcript --grep` → `clip` → look at the contact sheet → save or discard).
+   - Headline, article, post or statement: `ra screenshot <url> --selector <css> --archive`, then look at the preview.
+   - Report or filing: `ra stage <pdf-url> --type document --find "exact phrase"`, then read the page to confirm the passage is there.
+   - Archival photo or portrait: `ra media-search "<query>" --sheet` to shortlist, then `ra stage --result Rn --type image` and look at the real file.
+   - Numbers: `ra stage <dataset-url> --type data`, then read the rows to confirm the figure, and add a row to "Numbers worth putting on screen".
+   - Paywalled, failed, or needs a human: `ra save --status manual …` with exact URL, timestamps and the reason in `--notes`.
+   Always pass `--section S0x` and a short `--desc`. If nothing passes the quality gate, write it as an open lead rather than saving something weak.
 5. If the checkpoint is `section`, summarise the section and wait before moving to the next one.
 
 Light b-roll is optional here. Save it only when you come across something strong; the `fetch-assets` skill covers b-roll after the script exists.
@@ -61,7 +61,7 @@ Keep it short:
 
 ## Rules
 - Never invent sources, quotes, numbers, timestamps or URLs. If you can't find something, write it as an open question.
-- Every kept file goes through `ra save`. Media never stays on this machine.
+- **Nothing is saved unseen.** Every kept file is staged, inspected, judged against the quality gate, and saved with a specific `--confirms`. Never pass `--accept-problems` without a real reason. Media never stays on this machine.
 - Watch video natively only for the staged segment, and only when the contact sheet can't answer the question (see `ra guide video-funnel`).
 - Respect rights (`ra guide rights`): record licences, keep clips short, never bypass paywalls or logins.
 - Keep the research notes readable for the writer: organised by sub-question, quotes exact, every claim linked.

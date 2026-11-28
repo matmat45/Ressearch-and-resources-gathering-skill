@@ -1,15 +1,15 @@
 """Storage backend: Google Drive through rclone, or local folder fallback.
 
 Design goal: media never accumulates on this machine.
-  * URL sources (images, PDFs, data, stock files) -> `rclone copyurl` streams straight to Drive.
-  * Local files (clips, screenshots) -> `rclone moveto` uploads, then deletes the local copy.
+  * Every asset is staged + inspected first (see checks.py); nothing goes to Drive unseen.
+  * Kept files -> `rclone moveto` uploads, then deletes the local copy.
   * Text files (brief/notes/logs) stay local and are mirrored with `rclone copy`.
 """
 import os
 import shutil
 
 from . import config
-from .util import RAError, run, http_download, warn
+from .util import RAError, run
 
 TEXT_INCLUDES = ["*.md", "*.csv", "*.txt", "*.json"]
 
@@ -71,20 +71,6 @@ def put_file(local_path, rel, move=True):
         if os.path.abspath(local_path) != os.path.abspath(dest):
             (shutil.move if move else shutil.copy2)(local_path, dest)
     return dest_display(rel)
-
-
-def put_url(url, rel, staging_dir):
-    """Stream a URL to <remote>/<rel> without keeping it locally."""
-    r = remote()
-    if r:
-        try:
-            run([_rclone(), "copyurl", url, rjoin(r, rel)], timeout=3600)
-            return dest_display(rel)
-        except RAError as e:
-            warn(f"rclone copyurl failed ({str(e).splitlines()[0]}); retrying via temporary download")
-    tmp = os.path.join(staging_dir, "dl_" + os.path.basename(rel))
-    http_download(url, tmp)
-    return put_file(tmp, rel, move=True)
 
 
 def sync_text(local_dir, rel_dir):
