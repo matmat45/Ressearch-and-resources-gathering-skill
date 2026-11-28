@@ -12,14 +12,17 @@ description: Install and configure the research and assets toolkit (`ra` with yt
 
 After a plugin update, the same steps apply: re-running `install.sh` is safe. It upgrades packages in place and keeps the config, projects and Drive connection, which live outside the plugin folder.
 
-## 2. Connect Google Drive (rclone, headless)
-The authorisation needs the user's browser once, so walk them through it. Don't run interactive `rclone config` yourself, because it waits for keyboard input.
-1. Ask the user to run `rclone config` in their terminal on this machine: new remote `n`, name `gdrive`, storage `drive`, client_id and secret blank, scope `1` (full access), service account blank, no advanced config.
-2. At "Use web browser to automatically authenticate?" they answer `n`. rclone shows a command `rclone authorize "drive" "…"`.
-3. They run that command on their own computer (which needs rclone installed: rclone.org/downloads), sign in, and paste the token back. Then `n` for Shared Drive and confirm.
-4. Set the destination folder: `ra config set drive_remote "gdrive:YouTube Research"` (or the folder they prefer).
-5. Run `ra doctor` and confirm `OK storage  Drive OK -> …`.
-If they'd rather not connect Drive yet, local mode works: files stay under `local_root`.
+## 2. Connect Google Drive (just a link, nothing to install on the user's side)
+Use `ra drive-connect`. Don't run interactive `rclone config`, and don't ask the user to install rclone on their computer.
+1. Run `ra drive-connect start`. It prints a Google sign-in link plus instructions. Give the user **the link and the two instructions exactly**:
+   - open the link in their browser, pick the Google account, approve
+   - the browser then shows "This site can't be reached" (expected); copy the **whole address** from the address bar (starts with `http://127.0.0.1:53682/`, contains `code=`) and paste it back
+2. When they paste it, run `ra drive-connect finish "<pasted address>"` straight away (codes expire within minutes). It saves the connection, creates the `YouTube Research` folder and points the toolkit at it.
+3. Run `ra doctor` and confirm `OK storage  Drive OK -> …`.
+- If a step fails, the error says what to do (usually `ra drive-connect start` again for a fresh link).
+- Access is limited to files this tool creates (Google's `drive.file` scope). Use `--full-access` only if the user explicitly wants rclone to see their whole Drive, and `--folder "<name>"` for a different folder name.
+- If a remote named `gdrive` already exists, the command explains the options (reuse it, `--remote <other-name>`, or `--replace`).
+- If they'd rather not connect Drive yet, local mode works: files stay under `local_root`.
 
 ## 3. Optional settings
 Show `ra config show` and offer:

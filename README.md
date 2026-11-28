@@ -43,7 +43,7 @@ In Antigravity CLI:
 agy plugin install https://github.com/matmat45/Ressearch-and-resources-gathering-skill
 ```
 
-Then, in a conversation, run `/research-setup`. The agent installs the toolkit (yt-dlp + Deno, ffmpeg, rclone, headless Chromium, Pillow → a `ra` command in `~/.local/bin`) and walks you through connecting Google Drive. The machine has no browser, so you approve Drive once from your own computer with `rclone authorize`. Details: [`references/setup.md`](references/setup.md).
+Then, in a conversation, run `/research-setup`. The agent installs the toolkit (yt-dlp + Deno, ffmpeg, rclone, headless Chromium, Pillow → a `ra` command in `~/.local/bin`) and connects Google Drive: it gives you a sign-in link, you approve in your browser and paste back the address the browser ends on. Nothing to install on your computer, and access is limited to files the tool creates. Details: [`references/setup.md`](references/setup.md).
 
 Manual install alternative: `bash install.sh`, then `ra doctor`.
 
@@ -92,7 +92,7 @@ Inspection warnings (low resolution, phrase not found in the PDF, wrong file kin
 
 ## The `ra` toolkit (what the agent uses)
 
-`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra page-image` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
+`ra doctor` · `ra drive-connect start|finish` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra stage` · `ra inspect` · `ra page-image` · `ra archive save|find` · `ra save --verified --confirms` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
 
 Run `ra <command> --help` for options. Guides: `method`, `languages`, `visual-ideas`, `quality-gate`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
 

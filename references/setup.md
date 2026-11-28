@@ -7,16 +7,17 @@ Run the plugin's `install.sh` (each skill also has `scripts/install.sh`, which c
 - Puts the `ra` command in `~/.local/bin`. If that folder isn't on PATH, the script prints the line to add.
 Then run `ra doctor`.
 
-## 2. Connect Google Drive with rclone (headless machine)
-On the cloud VM:
-1. `rclone config`, then: `n` (new remote), name `gdrive`, storage `drive`. Leave client_id and secret empty (or use your own for better rate limits), scope `1` (full access; needed so the files it creates can be listed again), leave root_folder_id and service_account_file empty, skip advanced config.
-2. When asked **"Use web browser to automatically authenticate?"**, answer **n**. rclone prints a command like `rclone authorize "drive" "eyJ…"`.
-3. On **your own computer** (anything with a browser and rclone installed), run that exact command and sign in with Google. It prints a token.
-4. Paste the token back into the VM prompt. Answer `n` to "configure as Shared Drive", then confirm.
-5. Point the toolkit at a folder: `ra config set drive_remote "gdrive:YouTube Research"`
-6. Check: `ra doctor` should show `OK storage  Drive OK -> gdrive:YouTube Research`.
+## 2. Connect Google Drive (just a link)
+Nothing needs installing on your own computer.
+1. The agent (or you) runs `ra drive-connect start`. It prints a Google sign-in link.
+2. Open the link in your browser, choose your account and approve. If Google warns the app is unverified, use Advanced → continue.
+3. Your browser then shows **"This site can't be reached"**. That's expected: the sign-in finishes on the VM, not on your computer. Copy the **whole address** from the address bar (it starts with `http://127.0.0.1:53682/` and contains `code=`) and paste it back to the agent.
+4. The agent runs `ra drive-connect finish "<address>"`. The connection is saved and everything goes to the `YouTube Research` folder in your Drive.
+5. Check: `ra doctor` shows `OK storage  Drive OK -> gdrive:YouTube Research`.
 
-Without a `drive_remote`, the toolkit runs in local mode and files stay in `local_root`.
+**Privacy:** by default the tool asks Google only for access to **files it creates itself**. It can't see the rest of your Drive. Use `--full-access` if you want otherwise.
+
+Codes are single-use and expire within minutes. If anything fails, run `ra drive-connect start` again for a fresh link. Without a Drive connection, the toolkit runs in local mode and files stay in `local_root`.
 
 ## 3. Optional settings (`ra config show`)
 - `pexels_api_key`, `pixabay_api_key`: free keys from pexels.com/api and pixabay.com/api/docs that unlock stock photos and b-roll. Set them with `ra config set pexels_api_key <key>` or as environment variables.

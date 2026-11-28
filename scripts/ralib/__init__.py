@@ -1,6 +1,6 @@
 """Research & assets toolkit library."""
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 # Bump when install.sh installs something new (python packages, fonts, tools).
 # `ra doctor` compares it with the stamp install.sh writes, so an updated plugin

@@ -7,7 +7,7 @@ import re
 import shutil
 import sys
 
-from . import __version__, DEPS_VERSION, checks, config, media, project, search, storage, web, youtube
+from . import __version__, DEPS_VERSION, checks, config, drive, media, project, search, storage, web, youtube
 from .util import (RAError, die, warn, fmt_tc, parse_tc, run, slugify, truncate, which,
                    ext_from_url, probe_url, http_download, site_name, EXT_BY_CTYPE, human_size)
 
@@ -91,6 +91,30 @@ def cmd_update(a):
     p = run([py, "-m", "pip", "install", "-U", "-q", "yt-dlp[default,deno]"], timeout=600, check=False)
     print(p.stdout.strip() or "", p.stderr.strip() or "")
     print("yt-dlp:", run(["yt-dlp", "--version"], timeout=30).stdout.strip())
+
+
+def cmd_drive_connect(a):
+    if a.action == "start":
+        url, scope = drive.start(remote=a.remote, full_access=a.full_access, replace=a.replace)
+        print("Give the user this link to open in their own browser:\n")
+        print(url + "\n")
+        print("Tell them:")
+        print("  1. Open the link, choose the Google account, approve. (If Google warns the app is")
+        print("     unverified: Advanced -> continue.)")
+        print("  2. The browser then shows an error page like 'This site can't be reached'. That's")
+        print("     expected. Copy the WHOLE address from the address bar (it starts with")
+        print("     http://127.0.0.1:53682/ and contains code=) and paste it back here.")
+        print(f"\naccess requested: {scope}" + ("  (only files this tool creates; the rest of the "
+              "Drive stays invisible)" if scope == "drive.file" else "  (whole Drive)"))
+        print("then run: ra drive-connect finish \"<pasted address>\"")
+    elif a.action == "finish":
+        if not a.pasted:
+            die('usage: ra drive-connect finish "<address the user pasted>"')
+        dest, scope = drive.finish(a.pasted, folder=a.folder)
+        print(f"Google Drive connected. Research and assets will go to: {dest}  (access: {scope})")
+        print("check with: ra doctor")
+    elif a.action == "cancel":
+        print("cancelled" if drive.cancel() else "nothing in progress")
 
 
 def cmd_config(a):
@@ -644,6 +668,15 @@ def build_parser():
 
     sp = add("doctor", cmd_doctor, "check tools, Drive connection and config")
     sp.add_argument("--full", action="store_true", help="also test launching the browser")
+    sp = add("drive-connect", cmd_drive_connect,
+             "connect Google Drive with just a link (start -> user approves -> finish <pasted address>)")
+    sp.add_argument("action", choices=["start", "finish", "cancel"])
+    sp.add_argument("pasted", nargs="?", help="finish: the address the browser ended on")
+    sp.add_argument("--remote", default="gdrive", help="rclone remote name (default gdrive)")
+    sp.add_argument("--folder", default="YouTube Research", help="Drive folder for everything")
+    sp.add_argument("--full-access", action="store_true",
+                    help="request the whole Drive instead of only files this tool creates")
+    sp.add_argument("--replace", action="store_true", help="re-authorize an existing remote")
     add("update", cmd_update, "upgrade yt-dlp (do this when YouTube downloads start failing)")
     sp = add("config", cmd_config, "show/get/set configuration")
     sp.add_argument("action", choices=["show", "get", "set", "path", "init"])
