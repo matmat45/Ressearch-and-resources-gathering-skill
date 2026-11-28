@@ -1,1 +1,91 @@
-# Ressearch-and-resources-gathering-skill
+# Research & Resources Gathering (Antigravity plugin)
+
+An AI research assistant for **faceless YouTube channels** (essays, explainers, documentaries). It covers the step between *ideation* and *scriptwriting*, and comes back after the script is written to fetch anything the script needs.
+
+```
+IDEA ──► /research <topic> ──► you write the script ──► /fetch-assets ──► EDIT
+          research pack +                                 shot list + only the
+          key evidence assets                             missing visuals
+```
+
+All media goes straight to **Google Drive** (through rclone), so the machine the agent runs on stays clean.
+
+## What you get per video
+
+```
+Drive: YouTube Research/<video-name>/
+├── 00_brief.md                  core question, angle, sub-questions S01…, landscape of existing videos
+├── 01_research/
+│   ├── research_notes.md        ← what you read while writing: per sub-question, claims ✅/⚠️/❌ with links,
+│   │                              exact quotes with timestamps, asset IDs, open questions, timeline
+│   ├── sources.md               every source with tier (primary / secondary / lead-only)
+│   └── transcripts/             timestamped transcripts of videos used
+├── 02_script/script_v1.md …     your script versions (post-script mode)
+├── 03_assets/
+│   ├── clips/                   S02_CLIP_cnbc_ceo-denies-fraud_A014.mp4  (only the needed segment)
+│   ├── screenshots/             headlines, articles, posts (2× resolution, outlet + date visible)
+│   ├── images/  broll/  documents/  data/  maps/  audio/
+├── asset_log.csv                one row per asset: source URL (timestamped), in/out, licence, author, how verified
+└── shot_list.md                 beat-by-beat visuals for your script: HAVE / FOUND / MANUAL / MAKE / MISSING
+```
+
+## Install
+
+In Antigravity CLI:
+
+```bash
+agy plugin install https://github.com/matmat45/Ressearch-and-resources-gathering-skill
+```
+
+Then, in a conversation, run `/research-setup`. The agent installs the toolkit (yt-dlp + Deno, ffmpeg, rclone, headless Chromium, Pillow → a `ra` command in `~/.local/bin`) and walks you through connecting Google Drive. The machine has no browser, so you approve Drive once from your own computer with `rclone authorize`. Details: [`references/setup.md`](references/setup.md).
+
+Manual install alternative: `bash install.sh`, then `ra doctor`.
+
+## Use
+
+| Command | When | What happens |
+|---|---|---|
+| `/research <topic>` | Before writing | Drafts the brief and **stops for your approval** (angle + sub-questions), then researches each sub-question, writes the notes and captures key evidence as it goes. Say "quick", "standard" or "deep" to set depth, or "run autonomously" to skip the checkpoint. |
+| `/fetch-assets` + your script | After writing (draft or final) | Splits the script into beats, decides what each beat needs on screen, reuses what's already in the log, fetches only the gaps (incl. b-roll), fact-checks claims against the notes, writes `shot_list.md`. Run it again after edits; it only processes what changed. |
+| `/research-setup` | First time, or to change settings | Install, Drive connection, stock API keys, defaults. |
+
+No special markup needed in your script. If you *want* to steer it, hints like `[VISUAL: …]`, `[B-ROLL: …]` or `[HAVE: A014]` are respected.
+
+## How it keeps quota low (the video funnel)
+
+The agent never watches whole videos to find a moment:
+
+1. **Metadata.** Search results, channel, date, chapters. Drop the obvious misses.
+2. **Transcript.** Grep the timestamped transcript to find the exact segment.
+3. **Visual check.** Download **only that segment** and build a **contact sheet** (one image with a frame every ~2s, labelled with the original timestamps). The agent looks at one image instead of watching. It watches the segment natively only when motion or audio matters.
+4. **Save.** Upload to Drive, log it, delete the local copy.
+
+Image and b-roll searches work the same way: one labelled preview grid instead of opening every result.
+
+## The `ra` toolkit (what the agent uses)
+
+`ra doctor` · `ra init/use/projects/status/sync` · `ra yt-search` · `ra yt-info` · `ra yt-transcript --grep/--range` · `ra clip --start --end` · `ra sheet` · `ra media-search --kind image|video --sheet` · `ra screenshot --selector/--full/--archive` · `ra archive save|find` · `ra save` · `ra log` · `ra log-edit` · `ra script add` · `ra discard` · `ra staging` · `ra guide <topic>` · `ra update`
+
+Run `ra <command> --help` for options. Guides: `method`, `video-funnel`, `sourcing`, `visual-planning`, `rights`, `setup`.
+
+Sources searched for images and footage: Wikimedia Commons, Openverse, Library of Congress, NASA, Internet Archive (no keys needed), plus Pexels and Pixabay if you add free API keys (`ra config set pexels_api_key …`). Clips: YouTube and anything else yt-dlp supports (archive.org, Vimeo, C-SPAN, X, many news sites).
+
+## Good to know
+
+- **Rights:** the agent records licence, author and source for every asset and keeps clips short (90s cap by default). Whether a use is fair use is your call. See [`references/rights.md`](references/rights.md).
+- **Paywalls and failed downloads** are never bypassed. They're logged as `MANUAL` with exact URLs and timestamps so you can grab them in seconds.
+- **YouTube changes often.** If downloads start failing, `ra update` upgrades yt-dlp.
+- The skills use the open Agent Skills format (`skills/*/SKILL.md`), so they may also work in other agents that support it, but only Antigravity has been targeted.
+
+## Repository layout
+
+```
+plugin.json            Antigravity plugin manifest
+install.sh             installs the toolkit and the `ra` command
+skills/research/       /research       (pre-script)
+skills/fetch-assets/   /fetch-assets   (post-script)
+skills/research-setup/ /research-setup
+scripts/ra.py, scripts/ralib/   the toolkit (Python)
+references/            methodology guides (printed by `ra guide`)
+templates/             brief, research notes, sources, shot list
+```
